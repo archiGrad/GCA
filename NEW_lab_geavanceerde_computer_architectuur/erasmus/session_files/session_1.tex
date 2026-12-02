@@ -21,15 +21,361 @@ With focus on:
 \end{itemize}
 
 %=====================================================================
+\section{GPUs and CUDA}
+\subsection{CPU versus GPU}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-04.pdf}
+\caption{GPUs can execute more threads simultaneously than CPUs.}
+\end{figure}
+Both are part of the same process: the CPU program owns it and offloads work to the GPU, which acts as a coprocessor. A discrete GPU has its own memory. The difference is how the transistor budget is spent.
+
+\begin{center}
+\begin{tabular}{@{}p{0.25\linewidth}p{0.33\linewidth}p{0.33\linewidth}@{}}
+ & \textbf{CPU} & \textbf{GPU}\\\hline
+Optimized for & Latency: finish one thread fast & Throughput: finish many threads per second\\
+Die area spent on & Control (branch prediction, out-of-order execution), large caches & ALUs\\
+Threads & Tens & Tens of thousands resident\\
+Hides memory latency by & Caches, speculation & Switching to another ready group of threads\\
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Latency hiding.} When a group of GPU threads waits several hundred cycles for DRAM, the scheduler runs another group in the next cycle. This switch is free: every resident thread keeps its own registers, so nothing is saved or restored. A GPU therefore needs many threads, not big caches. On a CPU, an OS context switch costs microseconds.
+  \item \textbf{``Core'' means different things.} A ``CUDA core'' is one FP32 ALU lane, not a core in the CPU sense. The counterpart of a CPU core is the \textbf{SM} (Streaming Multiprocessor): one row of the green grid with its control and cache strip.
+  \item \textbf{Threads run in groups.} GPU threads execute in groups of 32 (warps) that share one instruction stream (SIMT). Covered in the Warps session.
+  \item \textbf{Scale.} An RTX 4090 (compute capability 8.9) has 128 SMs, 16\,384 FP32 lanes and at most 1536 resident threads per SM: about 196k threads resident at once. A desktop CPU runs roughly 16--32 hardware threads.
+  \item \textbf{Why this design.} Since the end of Dennard scaling, power is the limit. More performance comes from more parallel ALUs per watt, not from a higher clock frequency.
+  \item \textbf{Per thread, a GPU is slower}: lower clock, no out-of-order execution. In aggregate throughput it is far faster.
+\end{itemize}
+
+\textbf{When does a GPU pay off?} Only when there are thousands of independent tasks. Serial code, branch-heavy code and small problems run badly on a GPU, and copying data to and from the GPU has a cost. Amdahl's law limits the gain: if a fraction $p$ of the work is parallel and runs on $N$ cores,
+\[ \mathrm{speedup} = \frac{1}{(1-p) + p/N}. \]
+With $p = 0.9$ the speedup never exceeds $10\times$, however many cores you add.
+
+\subsection{Example: parallel processing for ray tracing}\label{sec:raytracing}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-05.pdf}
+\caption{Example: parallel processing for ray tracing (render from \url{https://github.com/mellinoe/veldrid-raytracer}).}
+\end{figure}
+A workload that matches the GPU design exactly:
+\begin{itemize}
+  \item The color of every pixel is computed independently. A ray goes from the camera through the pixel, finds the nearest sphere it hits, and bounces: scattered (diffuse), reflected (metal) or refracted (glass), until it escapes or reaches a depth limit.
+  \item Pixels do not depend on each other, so the work maps to one thread per pixel. $1920 \times 1080 \approx 2$M pixels; with 100 samples per pixel that is about 200M independent rays.
+  \item Such a workload is called \textbf{embarrassingly parallel}: no communication and no synchronization between threads.
+\end{itemize}
+Where it gets less ideal (topics of later sessions):
+\begin{itemize}[nosep]
+  \item \textbf{Divergence.} Neighbouring pixels hit different materials or bounce a different number of times; threads in one warp then follow different paths and are serialized (Warps).
+  \item \textbf{Randomness.} Every thread needs its own random-number state (cuRAND).
+  \item \textbf{Memory.} All threads read the same scene data, which suits constant or shared memory (Memory).
+  \item \textbf{Dedicated hardware.} NVIDIA GPUs also have RT cores for ray--triangle intersection (OptiX, Vulkan/DirectX RT). This example uses only the general-purpose cores.
+\end{itemize}
+\textbf{Finding the parallelism.} First find the independent work item: a pixel, a sample, a filter output, a packet. The same structure appears in FIR/FFT over many channels, beamforming per angle, radio propagation ray tracing, Monte Carlo simulation, and block encryption (AES-CTR). Counter-example: a running sum or an IIR filter, where each output depends on the previous one. That needs a different algorithm (scan, reduction).
+
+One thread per pixel, not per bounce: the bounces of one ray are sequential, because each depends on the previous hit.
+
+\textbf{Exercise.} Classify as parallel or not, and why: element-wise vector addition, histogram, prefix sum, matrix multiply, IIR filter.\\
+Further reading: ``Accelerated Ray Tracing in One Weekend in CUDA'' (Roger Allen, NVIDIA Developer Blog).
+
+\subsection{CUDA, an API for programming NVIDIA GPUs}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-09.pdf}
+\caption{CUDA, an API for programming NVIDIA GPUs.}
+\end{figure}
+
+CUDA is more than a language extension: it is a platform of several layers.
+\begin{itemize}[nosep]
+  \item \textbf{Runtime API}: the \texttt{cuda...} functions used in this course (\texttt{cudaMallocManaged}, \texttt{cudaMemcpy}, \texttt{cudaDeviceSynchronize}, \ldots). It initializes the GPU automatically on the first call.
+  \item \textbf{Driver API}: the lower-level \texttt{cu...} functions (\texttt{cuInit}, \texttt{cuModuleLoad}, \ldots), with explicit control over contexts and loading of compiled GPU code. The runtime API is built on top of it.
+  \item \textbf{Libraries}: tuned implementations of common work. cuBLAS (linear algebra), cuFFT (FFT), cuRAND (random numbers), cuSPARSE (sparse matrices), cuDNN (neural networks), Thrust and CUB (sort, scan, reduce on arrays). Rule of thumb: if a library does what you need, use it; write your own kernel for what it does not cover.
+  \item \textbf{Tools}: \texttt{nvcc}, \texttt{compute-sanitizer}, Nsight Systems, Nsight Compute, \texttt{cuda-gdb} (Section~\ref{sec:compile}).
+\end{itemize}
+
+\paragraph{Compute capability.} Every NVIDIA GPU has a compute capability X.Y: X is the architecture generation, Y a variant within it. It decides which hardware features are available and which \texttt{-arch=sm\_XY} to compile for; \texttt{00\_query} prints it. CUDA 13 supports compute capability 7.5 and newer; Maxwell, Pascal and Volta GPUs need CUDA 12.x.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\textbf{Compute capability} & \textbf{Architecture} & \textbf{Examples}\\\hline
+7.5 & Turing & GeForce RTX 20 series, GTX 16 series, T4\\
+8.0 & Ampere & A100, A30\\
+8.6 & Ampere & GeForce RTX 30 series, A40, A10\\
+8.7 & Ampere & Jetson Orin\\
+8.9 & Ada Lovelace & GeForce RTX 40 series, L4, L40\\
+9.0 & Hopper & H100, H200, GH200\\
+10.0 / 10.3 & Blackwell & B200, GB200 / B300, GB300\\
+11.0 & Blackwell & Jetson Thor\\
+12.0 & Blackwell & GeForce RTX 50 series, RTX PRO Blackwell\\
+12.1 & Blackwell & DGX Spark (GB10)\\
+\end{tabular}
+\end{center}
+Full list: \url{https://developer.nvidia.com/cuda-gpus}.
+
+\paragraph{About the figure.} The figure is older than the current GPUs: it stops before Ada, Hopper and Blackwell, and the product names Tesla (data center) and Quadro (workstation) are no longer used; today these are the NVIDIA data center GPUs and NVIDIA RTX (PRO) workstation GPUs. The structure is unchanged: one CUDA platform on top of the driver, for every NVIDIA GPU.
+
+\paragraph{Alternatives.} CUDA only runs on NVIDIA GPUs. Other GPU programming models: OpenCL (vendor-neutral, more verbose), HIP (AMD; almost the same API as CUDA, \texttt{hipMalloc} instead of \texttt{cudaMalloc}), SYCL (single-source C++, several vendors), and Vulkan or DirectX compute shaders (graphics APIs). From Python: CuPy (NumPy on the GPU), Numba (kernels written in Python), PyTorch. The concepts of this course (threads, blocks, warps, shared memory, synchronization) carry over to all of them.
+
+\paragraph{Exercise.} \texttt{nvidia-smi} can also report single properties. Compare its output with the output of 00\_query (Section~\ref{sec:query}):
+\begin{lstlisting}[language={},numbers=none]
+$ nvidia-smi --query-gpu=name,compute_cap,memory.total,driver_version --format=csv
+\end{lstlisting}
+
+%=====================================================================
+\section{Structure of a CUDA program}
+Every program in this session follows the same five parts; 04\_memory is the first that uses all of them:
+\begin{enumerate}[nosep]
+  \item Includes and defines
+  \item CPU functions, kernel functions (\texttt{\_\_global\_\_}) and GPU functions (\texttt{\_\_device\_\_})
+  \item Memory allocation and migration
+  \item Kernel invocation (and timing)
+  \item Memory migration (and checking/dumping)
+\end{enumerate}
+The whole file is compiled on and launched from the CPU. Kernel and device functions run on the GPU. Steps 3, 4 and 5 are the interface to the GPU: they run on the CPU but drive the GPU. Step 4 calls the kernel, the kernel calls the device functions. The host program is a controller, like a microcontroller driving a DMA peripheral: configure the buffers, start, wait for the done flag, read the buffer.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-08.pdf}
+\caption{Which part of the program runs on the CPU and which on the GPU.}
+\end{figure}
+
+%=====================================================================
 \section{Examples: ``hello'' to array flip}
 
 In the following exercises, every new piece of functionality has a comment above it that explains it.
 
+\subsection{00\_query.cu}\label{sec:query}
+\textbf{Problem definition:} Print the name, compute capability and thread limits of the GPU.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+int main() {
+    cudaDeviceProp p;
+    cudaGetDeviceProperties(&p, 0);
+    printf("%s cc %d.%d SMs %d maxThr/SM %d maxThr/block %d\n",
+           p.name, p.major, p.minor, p.multiProcessorCount,
+           p.maxThreadsPerMultiProcessor, p.maxThreadsPerBlock);
+}
+
+// Output (example: RTX 4090; other GPUs give other numbers):
+// NVIDIA GeForce RTX 4090 cc 8.9 SMs 128 maxThr/SM 1536 maxThr/block 1024
+\end{lstlisting}
+
+\subsection{Compile and run}\label{sec:compile}
+In the folder with the file:
+\begin{lstlisting}[language=bash,numbers=none]
+nvcc -o 00_query 00_query.cu && ./00_query
+\end{lstlisting}
+
+\paragraph{The command, part by part.}
+\begin{center}
+\begin{tabular}{@{}p{0.22\linewidth}p{0.72\linewidth}@{}}
+\texttt{nvcc} & NVIDIA's CUDA compiler driver. It calls the other tools (host compiler, device compiler, linker) for you.\\
+\texttt{-o 00\_query} & Name of the output executable. Without \texttt{-o}, the result is called \texttt{a.out}.\\
+\texttt{00\_query.cu} & The input file. The extension \texttt{.cu} tells \texttt{nvcc} that the file contains CUDA code.\\
+\texttt{\&\&} & Shell operator, not part of \texttt{nvcc}: run the second command only if the first one succeeded (exit code 0). A compile error therefore does not run an old executable.\\
+\texttt{./00\_query} & Run the program. \texttt{./} means ``in the current folder''; it is needed because the current folder is not in the shell's \texttt{PATH}.\\
+\end{tabular}
+\end{center}
+
+\paragraph{What nvcc does.} \texttt{nvcc} splits the file. Host code goes to the host compiler (\texttt{g++}); device code is compiled to PTX (a virtual GPU assembly) and then to SASS (GPU machine code). Both end up in one executable, a \textbf{fat binary}. \texttt{nvcc -dryrun -o 00\_query 00\_query.cu} prints every step without running it.
+\begin{itemize}[nosep]
+  \item \texttt{nvcc} decides by file extension. A \texttt{.cpp} file is treated as plain C++ and fails on \texttt{\_\_global\_\_} and \texttt{<{}<{}<>{}>{}>}, unless compiled with \texttt{-x cu} or renamed to \texttt{.cu}.
+  \item \texttt{-arch=sm\_XY} produces SASS for compute capability X.Y and also embeds PTX. On a newer GPU, the driver compiles that PTX at program start (JIT). SASS for a newer GPU does not run on an older one.
+  \item Without \texttt{-arch}, \texttt{nvcc} targets the oldest architecture its toolkit supports; on a recent GPU the program then runs through JIT compilation, which costs start-up time.
+\end{itemize}
+
+\paragraph{Common options.}
+\begin{center}
+\begin{tabular}{@{}p{0.36\linewidth}p{0.58\linewidth}@{}}
+\multicolumn{2}{@{}l}{\textit{Target GPU}}\\
+\texttt{-arch=native} & Compile for the GPU(s) in this machine.\\
+\texttt{-arch=sm\_89} & Compile for compute capability 8.9 (e.g.\ RTX 4090). \texttt{nvcc -{}-list-gpu-arch} lists what the toolkit supports.\\
+\texttt{-gencode arch=compute\_XY,code=sm\_XY} & One target in a fat binary; repeat it to support several GPU generations in one executable.\\
+\multicolumn{2}{@{}l}{\textit{Optimization and debugging}}\\
+\texttt{-O3} & Optimization level for the host code. Device code is optimized by default.\\
+\texttt{-g} & Debug information for host code.\\
+\texttt{-G} & Debug information for device code (for \texttt{cuda-gdb}). Turns off device optimizations: much slower, never use it for timing.\\
+\texttt{-lineinfo} & Source line numbers in device code, without turning off optimizations. Lets \texttt{compute-sanitizer} and the profilers point to the source line.\\
+\texttt{-{}-use\_fast\_math} & Faster, less accurate float math functions (\texttt{sinf}, \texttt{expf}, division).\\
+\multicolumn{2}{@{}l}{\textit{Language, files and libraries}}\\
+\texttt{-std=c++17} & C++ standard to use.\\
+\texttt{-x cu} & Treat the input as CUDA, whatever the extension.\\
+\texttt{-c} & Compile only, produce an object file (\texttt{.o}); link later. Needed for projects with several files.\\
+\texttt{-rdc=true} & Relocatable device code: a kernel may call \texttt{\_\_device\_\_} functions from another file. Also needed for dynamic parallelism.\\
+\texttt{-I dir}, \texttt{-L dir}, \texttt{-lname} & Include folder, library folder, link a library, e.g.\ \texttt{-lcublas}, \texttt{-lcurand}, \texttt{-lcufft}.\\
+\multicolumn{2}{@{}l}{\textit{Passing options on and inspecting}}\\
+\texttt{-Xcompiler -Wall} & Pass an option to the host compiler (here: all warnings).\\
+\texttt{-Xptxas -v} & Print registers and shared memory used per kernel. Useful later for occupancy.\\
+\texttt{-ptx} & Only generate the PTX file (readable virtual assembly).\\
+\texttt{-keep} & Keep all intermediate files (\texttt{.ptx}, \texttt{.cubin}, \ldots).\\
+\end{tabular}
+\end{center}
+\texttt{nvcc -{}-help} lists all options.
+
+\paragraph{Examples with 00\_query.cu.} The outputs below come from CUDA 13.5 on Linux; versions, paths and numbers differ per machine.
+
+\textit{Toolkit version and supported GPU architectures.} Since CUDA 13, the oldest supported architecture is 7.5.
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc --version
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Mon_Oct_12_19:25:48_PDT_2026
+Cuda compilation tools, release 13.5, V13.5.37
+Build cuda_13.5.r13.5/compiler.39125733_0
+
+$ nvcc --list-gpu-arch
+compute_75
+compute_80
+compute_86
+compute_87
+compute_88
+compute_89
+compute_90
+compute_100
+compute_110
+compute_103
+compute_120
+compute_121
+compute_107
+\end{lstlisting}
+
+\textit{Without \texttt{-o}, the executable is called \texttt{a.out}.}
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc 00_query.cu
+$ ls
+00_query.cu  a.out
+\end{lstlisting}
+
+\textit{A \texttt{.cpp} file is compiled as plain C++:} the CUDA headers are not included, so the CUDA types are unknown. \texttt{-x cu} fixes it.
+\begin{lstlisting}[language={},numbers=none]
+$ cp 00_query.cu 00_query.cpp
+$ nvcc -o 00_query 00_query.cpp
+00_query.cpp: In function 'int main()':
+00_query.cpp:3:5: error: 'cudaDeviceProp' was not declared in this scope
+    3 |     cudaDeviceProp p;
+      |     ^~~~~~~~~~~~~~
+00_query.cpp:4:5: error: 'cudaGetDeviceProperties' was not declared in this scope
+$ nvcc -x cu -o 00_query 00_query.cpp
+\end{lstlisting}
+
+\textit{What is inside the fat binary.} \texttt{cuobjdump -{}-list-elf} lists the SASS (cubin) parts, \texttt{-{}-list-ptx} the PTX parts. Without \texttt{-arch}, CUDA 13.5 targets \texttt{sm\_75}; on a newer GPU the embedded PTX is then JIT-compiled at program start. With \texttt{-gencode}, one executable carries code for several GPU generations. (Each target appears twice in the ELF list: once from the program, once from the device link step.)
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc -o 00_query 00_query.cu
+$ cuobjdump --list-elf --list-ptx 00_query
+ELF file    1: 00_query.1.sm_75.cubin
+ELF file    2: 00_query.2.sm_75.cubin
+PTX file    1: 00_query.1.sm_75.ptx
+
+$ nvcc -arch=sm_89 -o 00_query 00_query.cu
+$ cuobjdump --list-elf --list-ptx 00_query
+ELF file    1: 00_query.1.sm_89.cubin
+ELF file    2: 00_query.2.sm_89.cubin
+PTX file    1: 00_query.1.sm_89.ptx
+
+$ nvcc -gencode arch=compute_89,code=sm_89 \
+       -gencode arch=compute_120,code=[sm_120,compute_120] -o 00_query 00_query.cu
+$ cuobjdump --list-elf --list-ptx 00_query
+ELF file    1: 00_query.1.sm_89.cubin
+ELF file    2: 00_query.2.sm_120.cubin
+ELF file    3: 00_query.3.sm_89.cubin
+ELF file    4: 00_query.4.sm_120.cubin
+PTX file    1: 00_query.1.sm_120.ptx
+\end{lstlisting}
+
+\textit{\texttt{-arch=native} on a machine without an NVIDIA GPU} falls back to the default:
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc -arch=native -o 00_query 00_query.cu
+nvcc warning : Cannot find valid GPU for '-arch=native', default arch is used
+\end{lstlisting}
+
+\textit{The steps nvcc runs} (\texttt{-dryrun}, shortened; every line is one tool call):
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc -dryrun -o 00_query 00_query.cu
+#$ gcc -E -x c++ ... 00_query.cu ...          preprocess for the host
+#$ cudafe++ ...                               split host and device code
+#$ gcc -D__CUDA_ARCH__=750 -E -x c++ ...      preprocess for the device
+#$ cicc ...                                   device code -> PTX
+#$ ptxas -arch=sm_75 ... .ptx -o ... .cubin   PTX -> SASS (cubin)
+#$ fatbinary ...                              pack SASS + PTX into a fat binary
+#$ gcc -c -x c++ ...                          compile the host code
+#$ nvlink ...                                 device link step
+#$ g++ ... -o "00_query" ... -lcudart_static  link the executable
+\end{lstlisting}
+
+\textit{Keep the intermediate files} (\texttt{-keep}): among others the PTX, the cubin (SASS) and the fat binary.
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc -keep -arch=sm_89 -o 00_query 00_query.cu
+$ ls
+00_query               00_query.cudafe1.gpu     00_query.o
+00_query.cpp1.ii       00_query.cudafe1.stub.c  00_query.ptx
+00_query.cpp4.ii       00_query.cu              00_query.sm_89.cubin
+00_query.cudafe1.c     00_query.fatbin          00_query_dlink.fatbin
+00_query.cudafe1.cpp   00_query.fatbin.c        00_query_dlink.fatbin.c
+00_query.module_id     00_query_dlink.o         00_query_dlink.reg.c
+00_query_dlink.sm_89.cubin
+\end{lstlisting}
+
+\textit{Options that need a kernel.} 00\_query has no kernel, so these are shown for the short version of 01\_hello.cu (next exercise). \texttt{-Xptxas -v} prints the resources per kernel (\texttt{\_Z5hellov} is the C++-mangled name of \texttt{hello()}):
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc -arch=sm_89 -Xptxas -v -o 01_hello 01_hello.cu
+ptxas info    : 16 bytes gmem, 16 bytes cmem[4]
+ptxas info    : Compiling entry function '_Z5hellov' for 'sm_89'
+ptxas info    : Function properties for _Z5hellov
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 24 registers, used 0 barriers, 352 bytes cmem[0]
+\end{lstlisting}
+\texttt{-ptx} writes \texttt{01\_hello.ptx}. The device \texttt{printf} becomes a call to \texttt{vprintf}, and the string is stored as bytes in global memory (shortened):
+\begin{lstlisting}[language={},numbers=none]
+$ nvcc -arch=sm_89 -ptx 01_hello.cu
+$ cat 01_hello.ptx
+.version 9.5
+.target sm_89
+.address_size 64
+.extern .func (.param .b32 func_retval0) vprintf (...)
+.global .align 1 .b8 $str[16] = {104, 101, 108, 108, 111, 32, 102, ...};
+
+.visible .entry _Z5hellov()
+{
+    mov.u64         %rd1, $str;
+    cvta.global.u64 %rd2, %rd1;
+    ...
+    call.uni (retval0), vprintf, (param0, param1);
+    ret;
+}
+\end{lstlisting}
+\texttt{cuobjdump -sass} shows the SASS that the GPU actually executes (shortened):
+\begin{lstlisting}[language={},numbers=none]
+$ cuobjdump -sass 01_hello
+        Function : _Z5hellov
+        /*0000*/   IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28] ;
+        /*0010*/   MOV R0, 0x0 ;
+        /*0020*/   IMAD.MOV.U32 R4, RZ, RZ, c[0x4][0x8] ;
+        ...
+        /*00d0*/   CALL.ABS.NOINC R2 ;
+        /*00e0*/   EXIT ;
+\end{lstlisting}
+
+\paragraph{What else you can do with the executable.}
+\begin{itemize}[nosep]
+  \item \texttt{cuobjdump -sass ./00\_query}: show the GPU machine code inside the executable; \texttt{cuobjdump -ptx} shows the embedded PTX.
+  \item \texttt{compute-sanitizer ./00\_query}: run the program and report out-of-bounds accesses, race conditions and API errors.
+  \item \texttt{nsys profile ./00\_query}: timeline of kernels, copies and API calls (Nsight Systems).
+  \item \texttt{ncu ./00\_query}: detailed measurements per kernel (Nsight Compute).
+  \item \texttt{cuda-gdb ./00\_query}: debugger that can step through kernels (compile with \texttt{-g -G}).
+\end{itemize}
+Example: a debug build and a fast build of the same file:
+\begin{lstlisting}[language=bash,numbers=none]
+nvcc -g -G -o 00_query_dbg 00_query.cu
+nvcc -O3 -arch=native -lineinfo -o 00_query 00_query.cu
+\end{lstlisting}
+
+Compute SMs $\times$ maxThr/SM from the output of 00\_query and compare it with the output of \texttt{nproc} on the CPU.
+
 \subsection{01\_hello.cu}
+\textbf{Problem definition:} Write a .cu file that prints a hello message once from the GPU and once from the CPU.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-// description: "Write a .cu file that prints a hello message once from the GPU and once from the CPU."
-
 #include <cstdio>
 __global__ void hello(){
     printf("hello from gpu\n");
@@ -48,6 +394,15 @@ int main(){
 // __global__ marks a kernel: it is CALLED from the CPU but RUNS on the GPU.
 // "global" because it is visible to both sides. The only way to run your own code on the GPU is through a kernel. Helpers marked __device__ can then be called from a kernel.
 // void is the RETURN TYPE. __global__ is an "execution space specifier".
+//
+// Function qualifiers decide where code runs:
+//   qualifier             runs on   called from                         notes
+//   none / __host__       CPU       CPU                                 normal C++
+//   __global__            GPU       CPU (or GPU: dynamic parallelism)   kernel: returns void, asynchronous
+//   __device__            GPU       GPU                                 helper called by kernels
+//   __host__ __device__   both      both                                compiled twice
+// A kernel cannot return a value: results are written to memory through pointers.
+// Host code cannot call a __device__ function (compile error).
 __global__ void hello() {
     // this printf runs on the GPU and is NOT the stdio one. It has the same name, but writes into a buffer in GPU memory that is copied to the terminal at the next synchronization.
     printf("Hello from the GPU\n");
@@ -78,11 +433,13 @@ int main() {
 // Hello from the CPU
 \end{lstlisting}
 
+
+
 \subsection{02\_threads.cu}
+\textbf{Problem definition:} Launch 1 block of 8 threads; each thread prints its own index (threadIdx.x) on a new line.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-//description: Launch 1 block of 8 threads; each thread prints its own index (threadIdx.x) on a new line.
-
 #include <cstdio>
 
 __global__ void hello(){
@@ -139,11 +496,24 @@ int main() {
 \caption{Threads are organized into a grid of blocks.}
 \end{figure}
 
+\paragraph{The grid.} Launching a kernel turns it into a grid of threads: \texttt{foo<{}<{}<2, 2>{}>{}>(...)} creates 2 blocks of 2 threads.
+\begin{itemize}[nosep]
+  \item \textbf{Launch configuration}: \texttt{<{}<{}<blocks, threads per block>{}>{}>}, each an \texttt{int} (1D) or a \texttt{dim3} (2D/3D). Two optional arguments follow, shared memory bytes and stream: \texttt{<{}<{}<b, t, smem, stream>{}>{}>}. They come back in the Memory and Async sessions.
+  \item \textbf{Hierarchy}: grid $\rightarrow$ blocks $\rightarrow$ threads. Total threads = number of blocks $\times$ threads per block.
+  \item \textbf{A block runs entirely on one SM.} Its threads can cooperate through shared memory and \texttt{\_\_syncthreads()} (session 02).
+  \item \textbf{Blocks are independent}: they run in any order, on any SM, possibly at the same time. That is why the same program runs on a GPU with 2 SMs and on one with 140, and also why blocks cannot wait for each other inside a kernel.
+  \item \textbf{Limits}: a block has at most 1024 threads (x, y $\leq$ 1024, z $\leq$ 64, product $\leq$ 1024). A grid can have up to $2^{31}-1$ blocks in x and 65\,535 in y and z.
+  \item Blocks are the unit of scheduling; threads within a block are the unit of cooperation.
+\end{itemize}
+Why not one huge block? It runs on one SM only, the rest of the GPU stays idle, and it is capped at 1024 threads. Why not blocks of 1 thread? Every block occupies at least one warp of 32 lanes, so 31 of 32 lanes are wasted, and an SM can hold only a limited number of blocks.
+
+\textbf{Try it}: launch \texttt{<{}<{}<2, 2>{}>{}>} and \texttt{<{}<{}<4, 8>{}>{}>} with a kernel that prints \texttt{blockIdx.x} and \texttt{threadIdx.x}; the order of the blocks changes between runs. Then launch with \texttt{dim3 blocks(2, 3)} and \texttt{dim3 threads(16, 16)} and print all four built-ins in x and y.
+
 \subsection{02b\_threads\_2d.cu (2D thread block / multidimensional thread indexing)}
+\textbf{Problem definition:} Launch 1 block of 4 x 2 threads using dim3; each thread prints its threadIdx.x and threadIdx.y.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-//description: Launch 1 block of 4 x 2 threads using dim3; each thread prints its threadIdx.x and threadIdx.y.
-
 #include <cstdio>
 
 __global__ void hello(){
@@ -201,10 +571,23 @@ int main() {
 \end{lstlisting}
 
 \subsection{03\_blocks.cu}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-16.pdf}
+\caption{Calling a kernel function: 12 input elements, one thread per element.}
+\end{figure}
+Goal: process each of 12 input elements with exactly one thread. Every launch has to answer two open questions:
+\begin{itemize}[nosep]
+  \item \textbf{OQ1}: how do you choose the block size and the grid size? (Figure~\ref{fig:oq1} below, and the ceil division in 05.)
+  \item \textbf{OQ2}: how does a thread know which element to process? (The global index in this exercise.)
+\end{itemize}
+One thread per element is the default mapping, not the only one: one thread can process several elements (the grid-stride loop), or several threads can work on one element (the reductions of session 02).
+Before reading on, write down your own answers to OQ1 and OQ2.
+
+\textbf{Problem definition:} Launch 2 blocks of 4 threads; each thread prints its unique global index.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-//  description: Launch 2 blocks of 4 threads; each thread prints its unique global index.
-
 #include <cstdio>
 
 __global__ void hello(){
@@ -268,19 +651,146 @@ int main() {
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-17.pdf}
-\caption{You decide how to divide the grid.}
+\caption{You decide how to divide the grid.}\label{fig:oq1}
 \end{figure}
+
+\paragraph{OQ1: choosing the split.} \texttt{foo<{}<{}<1, 12>{}>{}>} and \texttt{foo<{}<{}<3, 4>{}>{}>} both give 12 threads, and both work. The choice affects limits and performance:
+\begin{itemize}[nosep]
+  \item \texttt{<{}<{}<1, 12>{}>{}>} uses one SM and cannot grow beyond 1024 elements.
+  \item \texttt{<{}<{}<3, 4>{}>{}>} spreads the work over 3 SMs, but every block of 4 threads occupies a full warp of 32 lanes: 28 of 32 lanes idle.
+\end{itemize}
+Rule of thumb: a block size that is a multiple of 32, typically 128--512, and a grid size that follows from N by rounding up (ceil division, see 05). Rounding up creates surplus threads, so the kernel needs a bounds check.
+
+The runtime can also suggest a block size for a specific kernel, based on its register and shared memory use:
+\begin{lstlisting}[language=CUDA]
+int minGrid, threads;
+// block size that keeps the most threads active per SM for this kernel
+cudaOccupancyMaxPotentialBlockSize(&minGrid, &threads, fill);
+int blocks = (N + threads - 1) / threads;
+fill<<<blocks, threads>>>(a, N);
+\end{lstlisting}
+Which split is fastest depends on the registers and shared memory each thread uses (occupancy); measure it (Warps and Memory sessions; timing exercise in session 02).
+
+\textbf{Exercise}: for N = 12, 1000 and $10^7$, compute blocks and threads with 256 threads per block, and count the surplus threads.
+\paragraph{OQ2: the importance of correct indexing.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-18.pdf}
+\caption{\texttt{<{}<{}<1, 12>{}>{}>}: thread $t_i$ handles element $in_i$, one thread per element.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-19.pdf}
+\caption{\texttt{<{}<{}<3, 4>{}>{}>} with the index taken as \texttt{threadIdx.x} only: wrong.}
+\end{figure}
+With one block, \texttt{threadIdx.x} is a correct index. With several blocks it is not: \texttt{threadIdx.x} is the position \emph{within} the block, so it repeats 0--3 in every block. Thread $t_0$ of every block maps to $in_0$, $t_1$ to $in_1$, and so on:
+\begin{itemize}[nosep]
+  \item \textbf{Overwriting}: $in_0$--$in_3$ are each handled by 3 threads. For a pure write such as \texttt{out[i] = f(in[i])} the same value is written three times: wasteful, but the result is still correct. For a read-modify-write (\texttt{a[i] += 1}) or an in-place operation (the flip in 07), the result is wrong and can change from run to run: a race condition (session 02).
+  \item \textbf{Skipping}: $in_4$--$in_{11}$ are never touched; that part of the output keeps whatever was in memory before.
+  \item \textbf{The bug is invisible with one block.} The code works with \texttt{<{}<{}<1, N>{}>{}>}, so it often only shows up once N grows past 1024 and more blocks are needed.
+\end{itemize}
+
+\subsection{03b\_wrong\_index.cu}
+\textbf{Problem definition:} Launch 3 blocks of 4 threads. Each thread prints its block and thread index, the index \texttt{threadIdx.x} (wrong) and the global index (right). Which elements would be handled more than once, and which never?
+
+\paragraph{Short version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+__global__ void hello(){
+    int wrong = threadIdx.x;
+    int right = blockIdx.x * blockDim.x + threadIdx.x;
+    printf("block %d thread %d: wrong %2d, right %2d\n", blockIdx.x, threadIdx.x, wrong, right);
+}
+
+int main(){
+    hello<<<3, 4>>>();
+    cudaDeviceSynchronize();
+}
+\end{lstlisting}
+\paragraph{Long version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+__global__ void hello() {
+    // WRONG with more than one block: threadIdx.x restarts at 0 in every block.
+    int wrong = threadIdx.x;
+    // RIGHT: block offset + position within the block (03).
+    int right = blockIdx.x * blockDim.x + threadIdx.x;
+    // %2d: print the integer at least 2 characters wide, so the columns line up.
+    printf("block %d thread %d: wrong %2d, right %2d\n", blockIdx.x, threadIdx.x, wrong, right);
+}
+
+int main() {
+    // 3 blocks of 4 threads = 12 threads for 12 elements, as on the slides.
+    hello<<<3, 4>>>();
+    cudaDeviceSynchronize();
+}
+
+// Output (the order of the blocks differs between runs):
+// block 0 thread 0: wrong  0, right  0
+// block 0 thread 1: wrong  1, right  1
+// block 0 thread 2: wrong  2, right  2
+// block 0 thread 3: wrong  3, right  3
+// block 1 thread 0: wrong  0, right  4
+// block 1 thread 1: wrong  1, right  5
+// block 1 thread 2: wrong  2, right  6
+// block 1 thread 3: wrong  3, right  7
+// block 2 thread 0: wrong  0, right  8
+// block 2 thread 1: wrong  1, right  9
+// block 2 thread 2: wrong  2, right 10
+// block 2 thread 3: wrong  3, right 11
+//
+// "wrong": 0..3 appear three times each, 4..11 never.
+// "right": every index 0..11 exactly once.
+\end{lstlisting}
+\textbf{After 04} (once you can allocate memory): run \texttt{a[threadIdx.x] += 1} on an array of 12 zeros with \texttt{<{}<{}<3, 4>{}>{}>}. In practice the result is \texttt{3 3 3 3 0 0 0 0 0 0 0 0}, but that is not guaranteed: \texttt{+=} is a read, an add and a write, and threads of different blocks can read the same old value, so an update can get lost. Fix it with the global index and test with N = 13, which is not a multiple of 4 (bounds check, 05).
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-20.pdf}
 \caption{Correct indexing: add the block offset to get the absolute position.}
 \end{figure}
+\paragraph{OQ2: correct indexing.} The position of a thread within its block is only a \emph{relative} position. Adding the block offset, \texttt{blockIdx.x * blockDim.x}, gives the \emph{absolute} position: blocks 0, 1 and 2 map to elements 0--3, 4--7 and 8--11.
+\begin{lstlisting}[language=CUDA]
+int i = blockIdx.x * blockDim.x + threadIdx.x;   // global index = block offset + local index
+if (i < n) out[i] = f(in[i]);                    // always with a bounds check (05)
+\end{lstlisting}
+The bounds check is needed because the grid size is rounded up (OQ1); without it the surplus threads write out of bounds, which may not crash but corrupts memory (04c). In 2D (images, matrices) the same is done per dimension; see 02b and the self-study section.
+
+\paragraph{Grid-stride loop.} Instead of one thread per element, each thread can handle several elements. The grid size then no longer has to match N: launch a fixed grid and let every thread step through the array with the total number of threads as step size:
+\begin{lstlisting}[language=CUDA]
+__global__ void fill(int* out, int n) {
+    // start at the global index, step by the total number of threads in the grid
+    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x)
+        out[i] = i;
+}
+
+fill<<<32, 256>>>(a, n);   // 8192 threads, any n
+\end{lstlisting}
+The loop condition \texttt{i < n} is the bounds check. Neighbouring threads still access neighbouring elements in every step, which is good for memory access (Memory session).
+
+\textbf{Exercise}: implement the grid-stride version of 05 and launch it with \texttt{<{}<{}<32, 256>{}>{}>} for N = $10^7$. Verify the result on the CPU.
+
+\paragraph{Built-in variables.} The slide calls them ``built-in functions'', but they are built-in \emph{variables}, available only in device code (in kernels and \texttt{\_\_device\_\_} functions):
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\textbf{Variable} & \textbf{Type} & \textbf{Meaning}\\\hline
+\texttt{threadIdx} & \texttt{uint3} & index of the thread within its block\\
+\texttt{blockIdx} & \texttt{uint3} & index of the block within the grid\\
+\texttt{blockDim} & \texttt{dim3} & block size: threads per block\\
+\texttt{gridDim} & \texttt{dim3} & grid size: blocks per grid\\
+\texttt{warpSize} & \texttt{int} & threads per warp (32)\\
+\end{tabular}
+\end{center}
+The first four have \texttt{.x}, \texttt{.y} and \texttt{.z}. \texttt{gridDim.x * blockDim.x} is the total number of threads in a 1D grid: the step of the grid-stride loop.
+
+\textbf{What is the largest possible block size?} 1024 threads per block, for every compute capability that CUDA 13 supports, with \texttt{x}, \texttt{y} $\leq$ 1024 and \texttt{z} $\leq$ 64. The CUDA Programming Guide lists these limits per compute capability in the appendix ``Compute Capabilities''. Check it on your GPU: 00\_query prints \texttt{maxThr/block}, and a launch with \texttt{<{}<{}<1, 1025>{}>{}>} fails. The failure is silent unless you check \texttt{cudaGetLastError()}, which returns ``invalid configuration argument'' (04c).
 
 \subsection{04\_memory.cu}
+\textbf{Problem definition:} Allocate an array in unified memory, let each GPU thread write its global index into its own element, then print the array on the CPU.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-// description:  Allocate an array in unified memory, let each GPU thread write its global index into its own element, then print the array on the CPU.
-
 #include <cstdio>
 #define N 8
 
@@ -372,22 +882,207 @@ int main() {
 // Output:
 // 0 1 2 3 4 5 6 7
 \end{lstlisting}
+
+\subsection{04b\_memory\_explicit.cu}
+\textbf{Problem definition:} Same task as 04, but without unified memory: allocate the array in GPU memory with \texttt{cudaMalloc}, let each GPU thread write its global index into its own element, copy the array to the CPU with \texttt{cudaMemcpy} and print it there.
+
+\paragraph{Short version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+#define N 8
+
+__global__ void fill(int* a){
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    a[i] = i;
+}
+
+int main(){
+    int h_a[N];
+    int* d_a;
+    cudaMalloc(&d_a, N * sizeof(int));
+    fill<<<2, 4>>>(d_a);
+    cudaMemcpy(h_a, d_a, N * sizeof(int), cudaMemcpyDeviceToHost);
+    for(int i = 0; i < N; i++) printf("%d ", h_a[i]);
+    printf("\n");
+    cudaFree(d_a);
+}
+\end{lstlisting}
+\paragraph{Long version.}
+\begin{lstlisting}[language=CUDA]
+// 04 used unified memory: ONE pointer that works on the CPU and the GPU; the driver moves the data when it is needed.
+// Here the CPU and the GPU each have their own memory, and every transfer is written out:
+//   1. allocate memory on the GPU                 (cudaMalloc)
+//   2. [copy input CPU -> GPU                     (cudaMemcpy ... HostToDevice): not needed here, the kernel only writes]
+//   3. launch the kernel
+//   4. copy the result GPU -> CPU                 (cudaMemcpy ... DeviceToHost)
+//   5. free the GPU memory                        (cudaFree)
+// This is the classic way, used in most existing CUDA code, libraries and documentation.
+// It makes the cost of every transfer visible; the Async session uses it to overlap copies with kernels.
+#include <cstdio>
+
+#define N 8
+
+// Same kernel as 04: the kernel does not know or care how the memory was allocated.
+__global__ void fill(int* a) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    a[i] = i;
+}
+
+int main() {
+    // Naming convention: h_ = host (CPU) memory, d_ = device (GPU) memory.
+    // Both are just pointers/arrays; the prefix only reminds YOU where the memory lives.
+    // h_a is a normal array on the CPU stack. In 04 that was not possible (the GPU cannot reach the stack),
+    // here it is fine: the GPU never touches h_a, cudaMemcpy copies into it.
+    int h_a[N];
+    int* d_a;
+
+    // cudaMalloc: reserve N * sizeof(int) bytes in GPU memory and write the address into d_a (same &d_a reason as in 04).
+    // d_a holds a GPU address. The CPU must NEVER dereference it: d_a[0] on the CPU crashes (see below).
+    cudaMalloc(&d_a, N * sizeof(int));
+
+    fill<<<2, 4>>>(d_a);
+
+    // cudaMemcpy(destination, source, number of bytes, direction): same argument order as C's memcpy.
+    // Direction: cudaMemcpyHostToDevice (CPU -> GPU) or cudaMemcpyDeviceToHost (GPU -> CPU).
+    // cudaMemcpy waits until the kernel before it has finished, and returns only when the copy is done.
+    // That is why no cudaDeviceSynchronize() is needed here.
+    cudaMemcpy(h_a, d_a, N * sizeof(int), cudaMemcpyDeviceToHost);
+
+    // Read the CPU copy, not d_a.
+    for (int i = 0; i < N; i++) printf("%d ", h_a[i]);
+    printf("\n");
+
+    // Try it: uncomment the next line. The CPU reads a GPU address -> "Segmentation fault (core dumped)".
+    // printf("%d\n", d_a[0]);
+
+    // Free the GPU memory. h_a lives on the stack and is freed automatically when main() ends.
+    cudaFree(d_a);
+}
+
+// Output:
+// 0 1 2 3 4 5 6 7
+//
+// Unified (04) or explicit (04b)?
+//   unified:  less code, one pointer; the driver migrates pages on first touch, which you do not control.
+//   explicit: more code, two pointers; you decide when data moves, and you see what each copy costs (session 2 times this).
+\end{lstlisting}
+
+\subsection{04c\_out\_of\_bounds.cu}
+\textbf{Problem definition:} Same task as 04, but with N = 1000 elements and 256 threads per block, still without a bounds check in the kernel. Check every CUDA call for errors. Does the program report an error? Then run it with \texttt{compute-sanitizer}. Exercise 05 fixes the bug.
+
+\paragraph{Short version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+#include <cstdlib>
+#define N 1000
+
+#define CK(x) do { cudaError_t e = (x); if (e != cudaSuccess) { \
+    printf("%s:%d %s\n", __FILE__, __LINE__, cudaGetErrorString(e)); exit(1); } } while (0)
+
+__global__ void fill(int* a){
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    a[i] = i;
+}
+
+int main(){
+    int* a;
+    CK(cudaMallocManaged(&a, N * sizeof(int)));
+    int threads = 256;
+    int blocks = (N + threads - 1) / threads;
+    fill<<<blocks, threads>>>(a);
+    CK(cudaGetLastError());
+    CK(cudaDeviceSynchronize());
+    for(int i = 0; i < N; i++) printf("%d ", a[i]);
+    printf("\n");
+    CK(cudaFree(a));
+}
+\end{lstlisting}
+\paragraph{Long version.}
+\begin{lstlisting}[language=CUDA]
+// GPU errors are silent unless you ask for them: a failed CUDA call does not stop the program.
+// Three moments where an error can show up:
+//   1. a CUDA API call fails (e.g. out of memory)     -> its return value (cudaError_t)
+//   2. the launch is invalid (e.g. 2048 threads/block) -> cudaGetLastError() right after the launch
+//   3. the kernel fails while running                  -> the next synchronizing call, e.g. cudaDeviceSynchronize()
+// Because the launch is asynchronous, a fault in the kernel is only reported at step 3.
+#include <cstdio>
+// <cstdlib> for exit()
+#include <cstdlib>
+
+#define N 1000
+
+// CK = "check". Wrap every CUDA call in it: if the call did not return cudaSuccess, print where and why, then stop.
+//   cudaGetErrorString(e): readable text for the error code.
+//   __FILE__ and __LINE__: filled in by the preprocessor with the file name and line number of the CK(...) call.
+//   do { ... } while (0): a standard trick so that CK(...); behaves as ONE statement, also inside an if without braces.
+//   The backslash \ at the end of the line continues the #define on the next line.
+#define CK(x) do { cudaError_t e = (x); if (e != cudaSuccess) { \
+    printf("%s:%d %s\n", __FILE__, __LINE__, cudaGetErrorString(e)); exit(1); } } while (0)
+
+// Same kernel as 04: NO bounds check.
+// 4 blocks * 256 = 1024 threads for 1000 elements: threads 1000..1023 write a[1000]..a[1023],
+// i.e. 96 bytes past the end of the 4000-byte array.
+__global__ void fill(int* a) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    a[i] = i;
+}
+
+int main() {
+    int* a;
+    CK(cudaMallocManaged(&a, N * sizeof(int)));
+
+    int threads = 256;
+    int blocks = (N + threads - 1) / threads;
+    fill<<<blocks, threads>>>(a);
+    // A launch returns nothing, so it cannot be wrapped in CK. Ask for the launch error explicitly.
+    // Try it: set threads = 2048 (more than the maximum of 1024) and this line reports "invalid configuration argument".
+    CK(cudaGetLastError());
+    // Errors that happen WHILE the kernel runs are reported here.
+    CK(cudaDeviceSynchronize());
+
+    for (int i = 0; i < N; i++) printf("%d ", a[i]);
+    printf("\n");
+
+    CK(cudaFree(a));
+}
+
+// Output: the correct numbers and NO error.
+// 0 1 2 3 ... 998 999
+//
+// Why no error? The allocation is in practice larger than the 4000 bytes you asked for (memory is handed out
+// in larger pieces), so the 96 extra bytes still lie in memory that belongs to the program. Nothing crashes,
+// nothing is reported. In a larger program those bytes could belong to ANOTHER array, which is then silently overwritten.
+//
+// With threads = 2048:
+// 04c_out_of_bounds.cu:38 invalid configuration argument
+//
+// compute-sanitizer checks every memory access against the exact size of every allocation.
+// Compile with -lineinfo so it can report the source line (potential output, shortened; addresses differ):
+//
+// $ nvcc -lineinfo -o 04c_out_of_bounds 04c_out_of_bounds.cu
+// $ compute-sanitizer ./04c_out_of_bounds
+// ========= COMPUTE-SANITIZER
+// ========= Invalid __global__ write of size 4 bytes
+// =========     at fill(int *)+0x70 in 04c_out_of_bounds.cu:26
+// =========     by thread (232,0,0) in block (3,0,0)
+// =========     Address 0x7f2c4e000fa0 is out of bounds
+// =========     and is 0 bytes after the nearest allocation at 0x7f2c4e000000 of size 4000 bytes
+// ...
+// 0 1 2 3 ... 998 999
+// ========= ERROR SUMMARY: 24 errors
+//
+// Thread (232,0,0) in block (3,0,0) has global index 3 * 256 + 232 = 1000: the first element past the end.
+// 24 errors = threads 1000..1023.
+\end{lstlisting}
+
 \paragraph{Why we need bounds.} The number of threads you launch is always blocks $\times$ threads per block, so it's always a multiple of the block size. The size of your data (N) is set by the problem and almost never matches. The bounds check \texttt{if (i < N)} stops the extra threads from reading or writing memory outside the array. Without it, the program can silently corrupt memory or crash, even when the output looks correct.
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-08.pdf}
-\caption{Which part of the program runs on the CPU and which on the GPU.}
-\end{figure}
 \newpage
 
 \subsection{05\_bounds.cu}
+\textbf{Problem definition:} Same exercise as 04, but the number of threads does not equal the number of array elements. Fill an array of N = 1000 ints (4000 bytes) on the GPU so that a[i] = i, then print it on the CPU. Use 256 threads per block. Threads must not write outside the array.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-// Description: same exercise as 04, but the number of threads does not equal the number of array elements.
-// Fill an array of N = 1000 ints (4000 bytes) on the GPU so that a[i] = i, then print it on the CPU.
-// Use 256 threads per block.
-// Threads must not write outside the array.
-
 #include <cstdio>
 
 #define N 1000
@@ -463,13 +1158,10 @@ int main() {
 \end{lstlisting}
 
 \subsection{06\_flip.cu}
+\textbf{Problem definition:} Flip an array on the GPU. Fill an array ``in'' of N = 9 ints with 0 1 2 ... 8 on the CPU. Each GPU thread copies one element of ``in'' to its mirrored position in a second array ``out'', so that out[N - 1 - i] = in[i]. Print both arrays on the CPU and verify the result. Use 4 threads per block. Threads must not read or write outside the arrays.
+
 \paragraph{Short version.}
 \begin{lstlisting}[language=CUDA]
-// Description: flip an array on the GPU. Fill an array "in" of N = 9 ints with 0 1 2 ... 8 on the CPU.
-// Each GPU thread copies one element of "in" to its mirrored position in a second array "out",
-// so that out[N - 1 - i] = in[i]. Print both arrays on the CPU and verify the result.
-// Use 4 threads per block. Threads must not read or write outside the arrays.
-
 #include <cstdio>
 #define N 9
 
@@ -568,12 +1260,9 @@ int main() {
 \newpage
 
 \subsection{07\_flip\_inplace.cu}
-\begin{lstlisting}[language=CUDA]
-// Description: same flip as 06, but in place. Use ONE array "a" of N = 9 ints, filled with 0 1 2 ... 8 on the CPU,
-// and flip it on the GPU so that it ends as 8 7 6 5 4 3 2 1 0. Print the array on the CPU.
-// Use 4 threads per block.
-// Avoid a race condition: no element may be written by one thread while another thread reads or writes it.
+\textbf{Problem definition:} Same flip as 06, but in place. Use ONE array ``a'' of N = 9 ints, filled with 0 1 2 ... 8 on the CPU, and flip it on the GPU so that it ends as 8 7 6 5 4 3 2 1 0. Print the array on the CPU. Use 4 threads per block. Avoid a race condition: no element may be written by one thread while another thread reads or writes it.
 
+\begin{lstlisting}[language=CUDA]
 // In-place is an alternative with one advantage and some drawbacks:
 //   + Uses ONE array instead of two: half the memory.
 //   - Not faster: both versions read N values and write N values in total.

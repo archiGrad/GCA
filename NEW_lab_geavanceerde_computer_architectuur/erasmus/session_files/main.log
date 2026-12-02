@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.1.31)  19 NOV 2026 04:54
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.1.31)  3 DEC 2026 00:12
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -405,7 +405,7 @@ Package: subfiles 2020/11/14 v2.2 Multi-file projects (package)
 (/usr/share/texlive/texmf-dist/tex/latex/import/import.sty
 Package: import 2020/04/01  v 6.2
 ))
-LaTeX Font Info:    Trying to load font information for T1+lmr on input line 89
+LaTeX Font Info:    Trying to load font information for T1+lmr on input line 90
 .
 
 (/usr/share/texmf/tex/latex/lm/t1lmr.fd
@@ -419,24 +419,24 @@ File: l3backend-pdftex.def 2022-01-12 L3 backend support: PDF output (pdfTeX)
 (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 89.
-LaTeX Font Info:    ... okay on input line 89.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 90.
+LaTeX Font Info:    ... okay on input line 90.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -495,7 +495,7 @@ File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
 \c@lstlisting=\count298
-Package hyperref Info: Link coloring ON on input line 89.
+Package hyperref Info: Link coloring ON on input line 90.
 
 (/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
 Package: nameref 2021-04-02 v2.47 Cross-referencing by name of section
@@ -508,56 +508,56 @@ Package: gettitlestring 2019/12/15 v1.6 Cleanup title references (HO)
 )
 \c@section@level=\count299
 )
-LaTeX Info: Redefining \ref on input line 89.
-LaTeX Info: Redefining \pageref on input line 89.
-LaTeX Info: Redefining \nameref on input line 89.
+LaTeX Info: Redefining \ref on input line 90.
+LaTeX Info: Redefining \pageref on input line 90.
+LaTeX Info: Redefining \nameref on input line 90.
 
 (./main.out) (./main.out)
 \@outlinefile=\write3
 \openout3 = `main.out'.
 
 LaTeX Font Info:    Trying to load font information for OT1+lmr on input line 9
-1.
+2.
  (/usr/share/texmf/tex/latex/lm/ot1lmr.fd
 File: ot1lmr.fd 2009/10/30 v1.6 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OML+lmm on input line 9
-1.
+2.
 
 (/usr/share/texmf/tex/latex/lm/omllmm.fd
 File: omllmm.fd 2009/10/30 v1.6 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMS+lmsy on input line 
-91.
+92.
 
 (/usr/share/texmf/tex/latex/lm/omslmsy.fd
 File: omslmsy.fd 2009/10/30 v1.6 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMX+lmex on input line 
-91.
+92.
 
 (/usr/share/texmf/tex/latex/lm/omxlmex.fd
 File: omxlmex.fd 2009/10/30 v1.6 Font defs for Latin Modern
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <12> on input line 91.
+(Font)              <12> on input line 92.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 91.
+(Font)              <8> on input line 92.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 91.
+(Font)              <6> on input line 92.
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 9
-1.
+2.
 
 (/usr/share/texmf/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2009/10/30 v1.6 Font defs for Latin Modern
 ) (./main.toc
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <10.95> on input line 2.
-<figures/KULEUVEN_GENT_RGB_LOGO.png, id=256, 234.1548pt x 74.4381pt>
+<figures/KULEUVEN_GENT_RGB_LOGO.png, id=388, 234.1548pt x 74.4381pt>
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 34.
+ 27.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
  [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}
 
@@ -565,32 +565,26 @@ Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 67.
+ 91.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [2])
+ [2]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 119.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+
+[3])
 \tf@toc=\write4
 \openout4 = `main.toc'.
 
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 93.
+ 94.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
-
-[3] (./intro.tex
-<figures/session_1_figures/slide-04.pdf, id=314, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-04.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-04.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-04.pdf  used on input 
-line 9.
-(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
-<figures/session_1_figures/slide-09.pdf, id=316, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-09.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-09.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-09.pdf  used on input 
-line 14.
-(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
-LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 2
+ [4] (./intro.tex
+LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 1
 4.
  (/usr/share/texmf/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2009/10/30 v1.6 Font defs for Latin Modern
@@ -598,21 +592,20 @@ File: ts1lmr.fd 2009/10/30 v1.6 Font defs for Latin Modern
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 25.
+ 55.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [4 <./figures/session_1_figures/slide-04.pdf> <./figures/session_1_figures/sli
-de-09.pdf>]
+ [5]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 82.
+ 107.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [5]
-<figures/session_1_figures/slide-10.pdf, id=381, 455.24379pt x 256.07469pt>
+ [6]
+<figures/session_1_figures/slide-10.pdf, id=502, 455.24379pt x 256.07469pt>
 File: figures/session_1_figures/slide-10.pdf Graphic file (type pdf)
 <use figures/session_1_figures/slide-10.pdf>
 Package pdftex.def Info: figures/session_1_figures/slide-10.pdf  used on input 
-line 98.
+line 110.
 (pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
 
 (/usr/share/texlive/texmf-dist/tex/latex/listings/lstlang1.sty
@@ -622,37 +615,81 @@ File: lstlang1.sty 2020/03/24 1.8d listings language file
 File: lstlang1.sty 2020/03/24 1.8d listings language file
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 123.
+(Font)              <5> on input line 135.
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 130.
+ 149.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [6 <./figures/session_1_figures/slide-10.pdf>]
+ [7 <./figures/session_1_figures/slide-10.pdf>]
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <8> not available
-(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 142.
+(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 154.
 LaTeX Font Info:    Trying to load font information for TS1+lmtt on input line 
-142.
+154.
  (/usr/share/texmf/tex/latex/lm/ts1lmtt.fd
 File: ts1lmtt.fd 2009/10/30 v1.6 Font defs for Latin Modern
-)
-File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
-<use figures/KULEUVEN_GENT_RGB_LOGO.png>
-Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 189.
-(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
-
-[7]) (./session_1.tex
+))
+(./session_1.tex
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
  3.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
  [8]
-(/usr/share/texlive/texmf-dist/tex/latex/listings/lstlang1.sty
+<figures/session_1_figures/slide-04.pdf, id=589, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-04.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-04.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-04.pdf  used on input 
+line 28.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 41.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [9
+
+ <./figures/session_1_figures/slide-04.pdf>]
+<figures/session_1_figures/slide-05.pdf, id=629, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-05.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-05.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-05.pdf  used on input 
+line 59.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 62.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [10]
+<figures/session_1_figures/slide-09.pdf, id=639, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-09.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-09.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-09.pdf  used on input 
+line 85.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 88.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+
+[11 <./figures/session_1_figures/slide-05.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 117.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [12 <./figures/session_1_figures/slide-09.pdf>]
+<figures/session_1_figures/slide-08.pdf, id=687, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-08.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-08.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-08.pdf  used on input 
+line 137.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+ (/usr/share/texlive/texmf-dist/tex/latex/listings/lstlang1.sty
 File: lstlang1.sty 2020/03/24 1.8d listings language file
-)
-(/usr/share/texlive/texmf-dist/tex/latex/listings/lstlang1.sty
+) (/usr/share/texlive/texmf-dist/tex/latex/listings/lstlang1.sty
 File: lstlang1.sty 2020/03/24 1.8d listings language file
 )
 (/usr/share/texlive/texmf-dist/tex/latex/listings/lstmisc.sty
@@ -661,146 +698,232 @@ File: lstmisc.sty 2020/03/24 1.8d (Carsten Heinz)
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 64.
+ 149.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [9
+ [13 <./figures/session_1_figures/slide-08.pdf>]
+Underfull \hbox (badness 10000) in paragraph at lines 193--193
+[]\T1/lmtt/m/n/10.95 -gencode
+ []
 
-]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 133.
+ 212.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [10]
-<figures/session_1_figures/slide-15.pdf, id=577, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-15.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-15.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-15.pdf  used on input 
-line 138.
-(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+[14]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 181.
+ 235.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
-
-[11 <./figures/session_1_figures/slide-15.pdf>]
+ [15]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 253.
-(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [12]
-<figures/session_1_figures/slide-17.pdf, id=722, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-17.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-17.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-17.pdf  used on input 
-line 270.
-(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
-<figures/session_1_figures/slide-20.pdf, id=724, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-20.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-20.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-20.pdf  used on input 
-line 275.
-(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
-File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
-<use figures/KULEUVEN_GENT_RGB_LOGO.png>
-Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 288.
-(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [13 <./figures/session_1_figures/slide-17.pdf> <./figures/session_1_figures/sl
-ide-20.pdf>]
-File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
-<use figures/KULEUVEN_GENT_RGB_LOGO.png>
-Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 356.
-(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [14]
-<figures/session_1_figures/slide-08.pdf, id=895, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-08.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-08.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-08.pdf  used on input 
-line 378.
-(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
-File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
-<use figures/KULEUVEN_GENT_RGB_LOGO.png>
-Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 381.
-(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [15 <./figures/session_1_figures/slide-08.pdf>]
-File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
-<use figures/KULEUVEN_GENT_RGB_LOGO.png>
-Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 455.
+ 306.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
  [16]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 529.
+ 372.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
  [17]
-<figures/session_1_figures/slide-23.pdf, id=1099, 455.24379pt x 256.07469pt>
-File: figures/session_1_figures/slide-23.pdf Graphic file (type pdf)
-<use figures/session_1_figures/slide-23.pdf>
-Package pdftex.def Info: figures/session_1_figures/slide-23.pdf  used on input 
-line 565.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 431.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [18]
+<figures/session_1_figures/slide-15.pdf, id=943, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-15.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-15.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-15.pdf  used on input 
+line 495.
 (pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 568.
-(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [18 <./figures/session_1_figures/slide-23.pdf>]
-File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
-<use figures/KULEUVEN_GENT_RGB_LOGO.png>
-Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 644.
+ 498.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
  [19]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 528.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [20 <./figures/session_1_figures/slide-15.pdf>]
+<figures/session_1_figures/slide-16.pdf, id=1051, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-16.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-16.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-16.pdf  used on input 
+line 576.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 581.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+
+[21 <./figures/session_1_figures/slide-16.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 649.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [22]
+<figures/session_1_figures/slide-17.pdf, id=1208, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-17.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-17.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-17.pdf  used on input 
+line 653.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+<figures/session_1_figures/slide-18.pdf, id=1210, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-18.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-18.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-18.pdf  used on input 
+line 678.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+<figures/session_1_figures/slide-19.pdf, id=1212, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-19.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-19.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-19.pdf  used on input 
+line 683.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 685.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [23 <./figures/session_1_figures/slide-17.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 698.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [24 <./figures/session_1_figures/slide-18.pdf> <./figures/session_1_figures/sl
+ide-19.pdf>]
+<figures/session_1_figures/slide-20.pdf, id=1328, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-20.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-20.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-20.pdf  used on input 
+line 750.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 753.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [25]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 786.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [26 <./figures/session_1_figures/slide-20.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 847.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [27]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 911.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [28]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 979.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [29]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 1047.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [30]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 1079.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [31]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 1150.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [32]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 1216.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [33]
+<figures/session_1_figures/slide-23.pdf, id=1862, 455.24379pt x 256.07469pt>
+File: figures/session_1_figures/slide-23.pdf Graphic file (type pdf)
+<use figures/session_1_figures/slide-23.pdf>
+Package pdftex.def Info: figures/session_1_figures/slide-23.pdf  used on input 
+line 1257.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 1260.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [34 <./figures/session_1_figures/slide-23.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 1333.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [35]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 655.
+(hyperref)                removing `math shift' on input line 1344.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\times' on input line 655.
+(hyperref)                removing `\times' on input line 1344.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 655.
+(hyperref)                removing `math shift' on input line 1344.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 675.
+(hyperref)                removing `math shift' on input line 1364.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\times' on input line 675.
+(hyperref)                removing `\times' on input line 1364.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 675.
+(hyperref)                removing `math shift' on input line 1364.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 675.
+(hyperref)                removing `math shift' on input line 1364.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\times' on input line 675.
+(hyperref)                removing `\times' on input line 1364.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 675.
+(hyperref)                removing `math shift' on input line 1364.
 
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 702.
+ 1391.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
-[20]
-Underfull \hbox (badness 7186) in paragraph at lines 731--732
+[36]
+Underfull \hbox (badness 7186) in paragraph at lines 1420--1421
 []|\T1/lmr/m/n/10.95 Keyword that says where a func-tion runs (\T1/lmtt/m/n/10.
 95 __global__\T1/lmr/m/n/10.95 ,
  []
@@ -808,22 +931,22 @@ Underfull \hbox (badness 7186) in paragraph at lines 731--732
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 789.
+ 1478.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
-[21]
+[37]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 789.
+ 1478.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [22]) (./session_2.tex
+ [38]) (./session_2.tex
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
  3.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [23]
-<figures/session_2_figures/race.jpg, id=1295, 642.4pt x 344.28625pt>
+ [39]
+<figures/session_2_figures/race.jpg, id=2057, 642.4pt x 344.28625pt>
 File: figures/session_2_figures/race.jpg Graphic file (type jpg)
 <use figures/session_2_figures/race.jpg>
 Package pdftex.def Info: figures/session_2_figures/race.jpg  used on input line
@@ -834,7 +957,7 @@ File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
  49.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [24
+ [40
 
 ]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
@@ -842,8 +965,8 @@ File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
  94.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [25 <./figures/session_2_figures/race.jpg>]
-<figures/session_2_figures/atomic.jpg, id=1341, 642.4pt x 309.155pt>
+ [41 <./figures/session_2_figures/race.jpg>]
+<figures/session_2_figures/atomic.jpg, id=2097, 642.4pt x 309.155pt>
 File: figures/session_2_figures/atomic.jpg Graphic file (type jpg)
 <use figures/session_2_figures/atomic.jpg>
 Package pdftex.def Info: figures/session_2_figures/atomic.jpg  used on input li
@@ -852,28 +975,28 @@ ne 141.
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 148.
+ 144.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [26 <./figures/session_2_figures/atomic.jpg>]
+ [42]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 227.
+ 190.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [27]
+ [43 <./figures/session_2_figures/atomic.jpg>]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 270.
+ 251.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [28]
+ [44]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 334.
+ 308.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [29]
-<figures/session_2_figures/reduction.png, id=1510, 865.2325pt x 611.28375pt>
+ [45]
+<figures/session_2_figures/reduction.png, id=2237, 865.2325pt x 611.28375pt>
 File: figures/session_2_figures/reduction.png Graphic file (type png)
 <use figures/session_2_figures/reduction.png>
 Package pdftex.def Info: figures/session_2_figures/reduction.png  used on input
@@ -882,115 +1005,308 @@ Package pdftex.def Info: figures/session_2_figures/reduction.png  used on input
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 387.
+ 359.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [30 <./figures/session_2_figures/reduction.png>]
+ [46 <./figures/session_2_figures/reduction.png>]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 454.
+ 430.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [31]
+ [47]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 523.
+ 495.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [32]
+ [48]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 583.
+ 561.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [33]
+ [49]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 655.
+ 623.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [34]
+ [50]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 727.
+ 697.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [35]
-<figures/session_2_figures/mip.png, id=1841, 256.96pt x 256.96pt>
+ [51]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 748.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [52]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 822.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [53]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 892.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [54]
+<figures/session_2_figures/mip.png, id=2741, 256.96pt x 256.96pt>
 File: figures/session_2_figures/mip.png Graphic file (type png)
 <use figures/session_2_figures/mip.png>
 Package pdftex.def Info: figures/session_2_figures/mip.png  used on input line 
-748.
+910.
 (pdftex.def)             Requested size: 193.47578pt x 193.48016pt.
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 773.
+ 938.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [36 <./figures/session_2_figures/mip.png (PNG copy)>]
+
+[55 <./figures/session_2_figures/mip.png (PNG copy)>]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 842.
+ 1007.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [37]
+ [56]
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 887.
+ 1049.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [38]
+ [57]
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <10.95> not available
-(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 896.
+(Font)              Font shape `T1/lmtt/b/n' tried instead on input line 1059.
 )
+(./session_3.tex
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 98.
+ 3.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [39] (./cheatsheet.tex)
+ [58]
+<figures/session_3_figures/slide-07.pdf, id=2859, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-07.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-07.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-07.pdf  used on input 
+line 52.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
 File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
 <use figures/KULEUVEN_GENT_RGB_LOGO.png>
 Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
- 101.
+ 55.
 (pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
- [40
+ [59
 
 ]
-(./main.aux)
+<figures/session_3_figures/slide-08.pdf, id=2871, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-08.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-08.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-08.pdf  used on input 
+line 60.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 75.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [60 <./figures/session_3_figures/slide-07.pdf> <./figures/session_3_figures/sl
+ide-08.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 139.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [61]
+<figures/session_3_figures/slide-13.pdf, id=3021, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-13.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-13.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-13.pdf  used on input 
+line 152.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+
+Underfull \hbox (badness 2818) in paragraph at lines 161--162
+\T1/lmr/m/n/10.95 with strid-ing (Sec-tion [][]24[][]) ev-ery
+ []
+
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 172.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+[62 <./figures/session_3_figures/slide-13.pdf>]
+<figures/session_3_figures/slide-14.pdf, id=3061, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-14.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-14.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-14.pdf  used on input 
+line 190.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 207.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [63 <./figures/session_3_figures/slide-14.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 272.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [64]
+<figures/session_3_figures/slide-15.pdf, id=3162, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-15.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-15.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-15.pdf  used on input 
+line 330.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 333.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [65]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 375.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [66 <./figures/session_3_figures/slide-15.pdf>]
+<figures/session_3_figures/slide-20.pdf, id=3283, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-20.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-20.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-20.pdf  used on input 
+line 394.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 413.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+
+[67 <./figures/session_3_figures/slide-20.pdf>]
+<figures/session_3_figures/slide-22.pdf, id=3331, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-22.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-22.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-22.pdf  used on input 
+line 473.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 476.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [68]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 497.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [69 <./figures/session_3_figures/slide-22.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 570.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [70]
+<figures/session_3_figures/slide-23.pdf, id=3510, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-23.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-23.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-23.pdf  used on input 
+line 601.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+<figures/session_3_figures/slide-24.pdf, id=3512, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-24.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-24.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-24.pdf  used on input 
+line 606.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+<figures/session_3_figures/slide-25.pdf, id=3514, 455.24379pt x 256.07469pt>
+File: figures/session_3_figures/slide-25.pdf Graphic file (type pdf)
+<use figures/session_3_figures/slide-25.pdf>
+Package pdftex.def Info: figures/session_3_figures/slide-25.pdf  used on input 
+line 611.
+(pdftex.def)             Requested size: 348.26233pt x 180.60374pt.
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 613.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [71 <./figures/session_3_figures/slide-23.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 629.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+
+[72 <./figures/session_3_figures/slide-24.pdf> <./figures/session_3_figures/sli
+de-25.pdf>]
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 673.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [73])
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 100.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [74] (./cheatsheet.tex)
+File: figures/KULEUVEN_GENT_RGB_LOGO.png Graphic file (type png)
+<use figures/KULEUVEN_GENT_RGB_LOGO.png>
+Package pdftex.def Info: figures/KULEUVEN_GENT_RGB_LOGO.png  used on input line
+ 103.
+(pdftex.def)             Requested size: 56.9055pt x 18.0904pt.
+ [75
+
+] (./main.aux)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 6E2B149235D67609E1BB5EE574FBF714;9865.
+(rerunfilecheck)             Checksum: BD133E52CB25316FB8EE499F6188666B;15245.
  ) 
 Here is how much of TeX's memory you used:
- 15290 strings out of 478287
- 238660 string characters out of 5849289
- 2164013 words of memory out of 5000000
- 31868 multiletter control sequences out of 15000+600000
- 550924 words of font info for 71 fonts, out of 8000000 for 9000
+ 16942 strings out of 478287
+ 263822 string characters out of 5849289
+ 1733135 words of memory out of 5000000
+ 32535 multiletter control sequences out of 15000+600000
+ 551243 words of font info for 72 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 65i,15n,140p,863b,2114s stack positions out of 5000i,500n,10000p,200000b,80000s
-{/usr/share/texmf/fonts/enc/dvips/lm/lm-rm.enc}{/usr/share/texmf/fonts/enc/dv
-ips/lm/lm-ec.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share
-/texmf/fonts/enc/dvips/lm/lm-ts1.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-ma
-thsy.enc}</usr/share/texmf/fonts/type1/public/lm/lmbx10.pfb></usr/share/texmf/f
-onts/type1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/type1/public/lm/lmmi10.
-pfb></usr/share/texmf/fonts/type1/public/lm/lmmi8.pfb></usr/share/texmf/fonts/t
-ype1/public/lm/lmr10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr12.pfb></us
-r/share/texmf/fonts/type1/public/lm/lmr6.pfb></usr/share/texmf/fonts/type1/publ
-ic/lm/lmr8.pfb></usr/share/texmf/fonts/type1/public/lm/lmr9.pfb></usr/share/tex
-mf/fonts/type1/public/lm/lmri10.pfb></usr/share/texmf/fonts/type1/public/lm/lms
-s10.pfb></usr/share/texmf/fonts/type1/public/lm/lmss12.pfb></usr/share/texmf/fo
-nts/type1/public/lm/lmss17.pfb></usr/share/texmf/fonts/type1/public/lm/lmss8.pf
-b></usr/share/texmf/fonts/type1/public/lm/lmss9.pfb></usr/share/texmf/fonts/typ
-e1/public/lm/lmssbx10.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy10.pfb></
-usr/share/texmf/fonts/type1/public/lm/lmsy8.pfb></usr/share/texmf/fonts/type1/p
-ublic/lm/lmtk10.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb></usr/sh
-are/texmf/fonts/type1/public/lm/lmtt12.pfb></usr/share/texmf/fonts/type1/public
-/lm/lmtt8.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt9.pfb></usr/share/tex
-live/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb>
-Output written on main.pdf (40 pages, 1414750 bytes).
+ 65i,15n,140p,863b,2122s stack positions out of 5000i,500n,10000p,200000b,80000s
+{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathex.enc}{/usr/share/texmf/fonts/en
+c/dvips/lm/lm-rm.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-ec.enc}{/usr/share
+/texmf/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm
+-ts1.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathsy.enc}</usr/share/texmf/f
+onts/type1/public/lm/lmbx10.pfb></usr/share/texmf/fonts/type1/public/lm/lmbx12.
+pfb></usr/share/texmf/fonts/type1/public/lm/lmex10.pfb></usr/share/texmf/fonts/
+type1/public/lm/lmmi10.pfb></usr/share/texmf/fonts/type1/public/lm/lmmi12.pfb><
+/usr/share/texmf/fonts/type1/public/lm/lmmi8.pfb></usr/share/texmf/fonts/type1/
+public/lm/lmr10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr12.pfb></usr/sha
+re/texmf/fonts/type1/public/lm/lmr6.pfb></usr/share/texmf/fonts/type1/public/lm
+/lmr8.pfb></usr/share/texmf/fonts/type1/public/lm/lmr9.pfb></usr/share/texmf/fo
+nts/type1/public/lm/lmri10.pfb></usr/share/texmf/fonts/type1/public/lm/lmss10.p
+fb></usr/share/texmf/fonts/type1/public/lm/lmss12.pfb></usr/share/texmf/fonts/t
+ype1/public/lm/lmss17.pfb></usr/share/texmf/fonts/type1/public/lm/lmss8.pfb></u
+sr/share/texmf/fonts/type1/public/lm/lmss9.pfb></usr/share/texmf/fonts/type1/pu
+blic/lm/lmssbx10.pfb></usr/share/texmf/fonts/type1/public/lm/lmsso12.pfb></usr/
+share/texmf/fonts/type1/public/lm/lmsy10.pfb></usr/share/texmf/fonts/type1/publ
+ic/lm/lmsy8.pfb></usr/share/texmf/fonts/type1/public/lm/lmtk10.pfb></usr/share/
+texmf/fonts/type1/public/lm/lmtt10.pfb></usr/share/texmf/fonts/type1/public/lm/
+lmtt12.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt8.pfb></usr/share/texmf/
+fonts/type1/public/lm/lmtt9.pfb></usr/share/texmf/fonts/type1/public/lm/lmtti10
+.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.
+pfb>
+Output written on main.pdf (75 pages, 1868073 bytes).
 PDF statistics:
- 2363 PDF objects out of 2487 (max. 8388607)
- 2179 compressed objects within 22 object streams
- 1352 named destinations out of 1440 (max. 500000)
- 570 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 4253 PDF objects out of 4296 (max. 8388607)
+ 3886 compressed objects within 39 object streams
+ 2322 named destinations out of 2487 (max. 500000)
+ 988 words of extra memory for PDF output out of 10000 (max. 10000000)
 

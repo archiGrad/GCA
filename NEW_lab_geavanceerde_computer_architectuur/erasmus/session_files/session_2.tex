@@ -64,9 +64,9 @@ Two ways to fix it follow:
 \end{itemize}
 
 \subsection{09\_race\_condition.cu}
-\begin{lstlisting}[language=CUDA]
-// description: 1,000,000 threads each add one element of an array (all 1) to the same int total. Print the expected and the obtained sum, and the time of the kernel.
+\textbf{Problem definition:} 1,000,000 threads each add one element of an array (all 1) to the same int total. Print the expected and the obtained sum, and the time of the kernel.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define N 1000000
@@ -147,9 +147,9 @@ Atomics on the same address are executed one after another, so the result is alw
 How much time that costs depends on the GPU: the compiler and newer hardware combine some atomics on the same address. 09 and 10 measure it.
 
 \subsection{10\_atomic\_add.cu}
-\begin{lstlisting}[language=CUDA]
-// description: fix 09 with atomicAdd. Same timing as 09, so the two times can be compared.
+\textbf{Problem definition:} Fix 09 with atomicAdd. Same timing as 09, so the two times can be compared.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define N 1000000
@@ -281,9 +281,9 @@ Properties:
 \end{itemize}
 
 \subsection{11\_reduction.cu}
-\begin{lstlisting}[language=CUDA]
-// description: sum 16 values with a reduction in one block of 8 threads. Print the partial sums after every step.
+\textbf{Problem definition:} Sum 16 values with a reduction in one block of 8 threads. Print the partial sums after every step.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define N 16
@@ -354,9 +354,9 @@ The same idea, but the pairs are formed by neighbours first, as in the figure. T
 Same result, same number of steps. In practice 11 is preferred: its active threads work on elements that sit next to each other (\texttt{a[0..stride-1]}), while in 11b the elements in use are \texttt{2 * stride} apart.
 Elements next to each other are faster to access (see the Memory session).
 
-\begin{lstlisting}[language=CUDA]
-// description: the reduction of 11, pairing neighbours first, with the input of the figure. Print the whole array after every step.
+\textbf{Problem definition:} The reduction of 11, pairing neighbours first, with the input of the figure. Print the whole array after every step.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define N 16
@@ -421,9 +421,9 @@ A block has at most 1024 threads, each handling 2 elements, so one block can red
 \end{itemize}
 For 1,000,000 elements: 1954 atomic operations instead of 1,000,000.
 
-\begin{lstlisting}[language=CUDA]
-// description: sum 1,000,000 elements. Every block reduces 512 elements in shared memory; thread 0 of each block adds the block result to the total with atomicAdd.
+\textbf{Problem definition:} Sum 1,000,000 elements. Every block reduces 512 elements in shared memory; thread 0 of each block adds the block result to the total with atomicAdd.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define N 1000000
@@ -477,6 +477,73 @@ int main() {
 // blocks 1954, expected 1000000, got 1000000
 \end{lstlisting}
 
+\subsection{12b\_reduction\_race.cu: finding the race with racecheck}
+\textbf{Problem definition:} Remove the \texttt{\_\_syncthreads()} inside the loop of 12. Run the program several times, then run it with \texttt{compute-sanitizer -{}-tool racecheck} and find the line that causes the race.
+
+\texttt{compute-sanitizer} has several tools: \texttt{memcheck} (the default: out-of-bounds and misaligned accesses, see 04c in session 01), \texttt{racecheck} (races in \texttt{\_\_shared\_\_} memory), \texttt{initcheck} (reads of uninitialized global memory) and \texttt{synccheck} (invalid use of \texttt{\_\_syncthreads()}, e.g.\ inside an \texttt{if} that only some threads enter).
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define N 1000000
+#define THREADS 256
+
+__global__ void reduce(const int* a, int* total, int n) {
+    __shared__ int s[2 * THREADS];
+    int t = threadIdx.x;
+    int start = blockIdx.x * 2 * blockDim.x;
+
+    s[t] = (start + t < n) ? a[start + t] : 0;
+    s[t + blockDim.x] = (start + t + blockDim.x < n) ? a[start + t + blockDim.x] : 0;
+    __syncthreads();
+
+    // BUG on purpose: no __syncthreads() between the steps.
+    // A thread can read s[t + stride] before the thread that writes it in the previous step has done so.
+    for (int stride = blockDim.x; stride > 0; stride /= 2) {
+        if (t < stride) s[t] += s[t + stride];
+    }
+
+    if (t == 0) atomicAdd(total, s[0]);
+}
+
+int main() {
+    int *a, *total;
+    cudaMallocManaged(&a, N * sizeof(int));
+    cudaMallocManaged(&total, sizeof(int));
+
+    for (int i = 0; i < N; i++) a[i] = 1;
+    *total = 0;
+
+    int blocks = (N + 2 * THREADS - 1) / (2 * THREADS);
+    reduce<<<blocks, THREADS>>>(a, total, N);
+    cudaDeviceSynchronize();
+
+    printf("blocks %d, expected %d, got %d\n", blocks, N, *total);
+
+    cudaFree(a);
+    cudaFree(total);
+}
+
+// Output (got is usually wrong and changes from run to run):
+// blocks 1954, expected 1000000, got 287346
+//
+// Find the race with racecheck. Compile with -lineinfo so it can report the source line
+// (potential output, shortened; offsets and counts differ):
+//
+// $ nvcc -lineinfo -o 12b_reduction_race 12b_reduction_race.cu
+// $ compute-sanitizer --tool racecheck ./12b_reduction_race
+// ========= COMPUTE-SANITIZER
+// ========= Error: Race reported between Write access at reduce(const int *, int *, int)+0x2b0 in 12b_reduction_race.cu:18
+// =========     and Read access at reduce(const int *, int *, int)+0x290 in 12b_reduction_race.cu:18 [... hazards]
+// ...
+// ========= RACECHECK SUMMARY: 1 hazard displayed (1 error, 0 warnings)
+//
+// Line 18 is s[t] += s[t + stride]: one thread writes s[x] while another thread reads s[x], without a barrier in between.
+// Put __syncthreads() back and racecheck reports 0 hazards.
+//
+// racecheck only checks __shared__ memory. On 11 (which works in global memory) it finds nothing,
+// even with the __syncthreads() removed.
+\end{lstlisting}
+
 %=====================================================================
 \section{CPU versus GPU}
 \label{sec:timing}
@@ -484,9 +551,9 @@ int main() {
 13 compares the GPU with the CPU. The GPU is timed with CUDA events, as in 09. The CPU is timed with \texttt{std::chrono}, a normal C++ timer.
 
 \subsection{13\_timing.cu}
-\begin{lstlisting}[language=CUDA]
-// description: sum 1,000,000 elements on the CPU and on the GPU (atomicAdd). Time both.
+\textbf{Problem definition:} Sum 1,000,000 elements on the CPU and on the GPU (atomicAdd). Time both.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 // <chrono>: the C++ time library
 #include <chrono>
@@ -545,6 +612,99 @@ int main() {
 // GPU: sum 1000000 in 10 ms
 \end{lstlisting}
 
+\subsection{13b\_prefetch.cu: moving managed memory before the kernel}
+\textbf{Problem definition:} Time a simple kernel on a 64 MB managed array, once with the data still in CPU memory and once after moving it to the GPU with \texttt{cudaMemPrefetchAsync}. Also time the prefetch itself.
+
+Managed memory is moved on demand: the first GPU access to a page that is in CPU memory causes a page fault, and the driver migrates the page while the kernel waits. In 09 the warm-up launch takes this cost out of the measurement. \texttt{cudaMemPrefetchAsync} does the migration explicitly, in one bulk transfer, before the kernel.
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+// 16M ints = 64 MB: large enough to see the cost of moving the data
+#define N (1 << 24)
+
+__global__ void inc(int* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) a[i] += 1;
+}
+
+// time one launch of inc with CUDA events, as in 09
+float time_kernel(int* a) {
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+    cudaEventRecord(start);
+    inc<<<(N + 255) / 256, 256>>>(a, N);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    float ms;
+    cudaEventElapsedTime(&ms, start, stop);
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+    return ms;
+}
+
+int main() {
+    int* a;
+    cudaMallocManaged(&a, N * sizeof(int));
+
+    // warm-up on a separate small array: only the one-time initialization, without moving a
+    int* w;
+    cudaMallocManaged(&w, 256 * sizeof(int));
+    inc<<<1, 256>>>(w, 256);
+    cudaDeviceSynchronize();
+
+    // 1. Without prefetch. The CPU loop puts all pages of a in CPU memory.
+    //    The kernel then triggers page faults and the driver moves the pages to the GPU WHILE the kernel runs:
+    //    the kernel time includes the migration.
+    for (int i = 0; i < N; i++) a[i] = 0;
+    float no_prefetch = time_kernel(a);
+
+    // 2. With prefetch. Pages back to the CPU first, then move them to the GPU explicitly before the kernel.
+    for (int i = 0; i < N; i++) a[i] = 0;
+
+    // cudaMemLocation: where the pages should go. Here: device (GPU) 0.
+    cudaMemLocation gpu = {};
+    gpu.type = cudaMemLocationTypeDevice;
+    gpu.id = 0;
+
+    cudaEvent_t p0, p1;
+    cudaEventCreate(&p0);
+    cudaEventCreate(&p1);
+    cudaEventRecord(p0);
+    // cudaMemPrefetchAsync(pointer, bytes, location, flags): migrate the pages in one bulk transfer.
+    // Asynchronous, like a kernel launch: it is queued, the CPU continues.
+    // (CUDA 13 signature. CUDA 12 used a device number instead: cudaMemPrefetchAsync(a, bytes, 0).)
+    cudaMemPrefetchAsync(a, N * sizeof(int), gpu, 0);
+    cudaEventRecord(p1);
+    cudaEventSynchronize(p1);
+    float prefetch;
+    cudaEventElapsedTime(&prefetch, p0, p1);
+
+    float with_prefetch = time_kernel(a);
+
+    printf("without prefetch: kernel %.2f ms\n", no_prefetch);
+    printf("with prefetch:    prefetch %.2f ms + kernel %.2f ms\n", prefetch, with_prefetch);
+    printf("a[0] = %d (expected 1)\n", a[0]);
+
+    cudaEventDestroy(p0);
+    cudaEventDestroy(p1);
+    cudaFree(a);
+    cudaFree(w);
+}
+
+// Output (illustrative, not measured; the numbers depend on the GPU and the PCIe link):
+// without prefetch: kernel 12.00 ms
+// with prefetch:    prefetch 3.00 ms + kernel 0.20 ms
+// a[0] = 1 (expected 1)
+//
+// The kernel itself is fast; most of the time is moving 64 MB. One bulk prefetch is faster than
+// thousands of page faults during the kernel, and it keeps the migration OUT of the kernel time.
+// Compare with 04b: cudaMemcpy also moves the data in bulk, before the kernel.
+\end{lstlisting}
+
+\subsection{Exercise: block size}
+Time a trivial kernel (e.g.\ \texttt{a[i] += 1}) on $10^7$ elements with 32, 64, 128, 256, 512 and 1024 threads per block, with CUDA events and a warm-up as in 09. Use the ceil division for the number of blocks and keep the bounds check. Plot the time against the block size. Which sizes are slow, and why does the curve flatten? (Session 01, OQ1.)
+
 %=====================================================================
 \section{Locks}
 \label{sec:locks}
@@ -573,9 +733,9 @@ The lock itself is one \texttt{int} in global memory, the mutex: 0 = free, 1 = t
 \end{itemize}
 
 \subsection{14\_lock.cu}
-\begin{lstlisting}[language=CUDA]
-// description: thread 0 of every block adds 1 to a counter, once without and once with a lock. The correct result is the number of blocks.
+\textbf{Problem definition:} Thread 0 of every block adds 1 to a counter, once without and once with a lock. The correct result is the number of blocks.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define BLOCKS 512
@@ -657,12 +817,14 @@ Questions:
 \end{itemize}
 
 \subsection{15\_histogram.cu (solution)}
-\begin{lstlisting}[language=CUDA]
-// description: solution. One program, two kernels, so the race condition is visible side by side:
-//   hist_race: every thread does hist[a[i]]++               -> race condition, counts are too low
-//   hist_ok:   every thread does atomicAdd(&hist[a[i]], 1)  -> correct
-// a[i] = i % 10, so every bin must end up at N / 10 = 100000, and all bins together at N.
+\textbf{Problem definition:} Solution. One program, two kernels, so the race condition is visible side by side:
+\begin{itemize}[nosep]
+  \item \texttt{hist\_race}: every thread does hist[a[i]]++ $\rightarrow$ race condition, counts are too low
+  \item \texttt{hist\_ok}: every thread does atomicAdd(\&hist[a[i]], 1) $\rightarrow$ correct
+\end{itemize}
+a[i] = i \% 10, so every bin must end up at N / 10 = 100000, and all bins together at N.
 
+\begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
 #define N 1000000
@@ -862,6 +1024,7 @@ Timing rules:
 \begin{itemize}[nosep]
   \item GPU: CUDA events around the kernel launch only. No allocation, no copies and no file reading or writing between the events.
   \item No CPU access to \texttt{vol} or \texttt{mip} between the warm-up and the end of the timed runs: a CPU access moves the managed memory back to the CPU, and the next kernel has to move it back first.
+  \item Alternative to the warm-up for the migration: after reading the volume, move \texttt{vol} and \texttt{mip} to the GPU with \texttt{cudaMemPrefetchAsync} (13b). Keep the warm-up launch for the one-time initialization.
   \item Set \texttt{mip} to 0 once, before the warm-up launch. It needs no reset between the runs: the same volume gives the same maximum.
   \item CPU: \texttt{std::chrono} around the loops only.
   \item Do one warm-up launch before timing (as in 09).

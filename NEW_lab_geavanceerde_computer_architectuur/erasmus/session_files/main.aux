@@ -17,102 +17,181 @@
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \providecommand \oddpage@label [2]{}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{4}{section.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Goals, learning outcomes, and expectations}{4}{subsection.1.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces GPUs can execute more threads simultaneously than CPUs.}}{4}{figure.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces CUDA, an API for programming NVIDIA GPUs.}}{4}{figure.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Lab sessions}{4}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{5}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Goals, learning outcomes, and expectations}{5}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Lab sessions}{5}{subsection.1.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Responsibilities and evaluation}{5}{subsection.1.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Project}{5}{section.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Goal and organization}{5}{subsection.2.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Implementation}{5}{subsection.2.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Some topic examples}{5}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Grading -- guidelines based on thesis evaluation matrix}{5}{subsection.2.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}Important dates}{6}{subsection.2.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Where to run?}{6}{section.3}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Environment and workflow.}}{6}{figure.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}On the lab PCs (no GPU of your own)}{6}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Project}{6}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Goal and organization}{6}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Implementation}{6}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Some topic examples}{6}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Grading -- guidelines based on thesis evaluation matrix}{6}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}Important dates}{7}{subsection.2.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Where to run?}{7}{section.3}\protected@file@percent }
+\newlabel{sec:run}{{3}{7}{Where to run?}{section.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Environment and workflow.}}{7}{figure.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}On the lab PCs (no GPU of your own)}{7}{subsection.3.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.2}On your own laptop: Windows with WSL}{7}{subsection.3.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}On your own laptop: Linux (Ubuntu 24.04)}{7}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}On your own laptop: Linux (Ubuntu 24.04)}{8}{subsection.3.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {part}{Session 01}{9}{section*.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {4}Reading}{9}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Examples: ``hello'' to array flip}{9}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}01\_hello.cu}{9}{subsection.5.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{9}{lstlisting.-11}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{9}{lstlisting.-12}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}02\_threads.cu}{10}{subsection.5.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{10}{lstlisting.-13}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{10}{lstlisting.-14}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Threads are organized into a grid of blocks.}}{11}{figure.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}02b\_threads\_2d.cu (2D thread block / multidimensional thread indexing)}{11}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{11}{lstlisting.-15}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{11}{lstlisting.-16}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}03\_blocks.cu}{12}{subsection.5.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{12}{lstlisting.-17}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{12}{lstlisting.-18}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces You decide how to divide the grid.}}{13}{figure.5}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Correct indexing: add the block offset to get the absolute position.}}{13}{figure.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}04\_memory.cu}{13}{subsection.5.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{13}{lstlisting.-19}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{14}{lstlisting.-20}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Why we need bounds.}{15}{section*.14}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Which part of the program runs on the CPU and which on the GPU.}}{15}{figure.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.6}05\_bounds.cu}{16}{subsection.5.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{16}{lstlisting.-21}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{16}{lstlisting.-22}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.7}06\_flip.cu}{17}{subsection.5.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Short version.}{17}{lstlisting.-23}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Long version.}{17}{lstlisting.-24}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces First session's exercise: flip an array.}}{18}{figure.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.8}07\_flip\_inplace.cu}{19}{subsection.5.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Self-study: practical dim3 examples (2D image, 3D volume)}{20}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}2D: invert a grayscale image of W $\times $ H pixels}{20}{subsection.6.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}3D: threshold a volume (CT scan, voxel grid) of X $\times $ Y $\times $ Z voxels}{20}{subsection.6.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {7}Expected for next week}{20}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}GPUs and CUDA}{9}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}CPU versus GPU}{9}{subsection.5.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces GPUs can execute more threads simultaneously than CPUs.}}{9}{figure.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Example: parallel processing for ray tracing}{11}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:raytracing}{{5.2}{11}{Example: parallel processing for ray tracing}{subsection.5.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Example: parallel processing for ray tracing (render from \url  {https://github.com/mellinoe/veldrid-raytracer}).}}{11}{figure.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}CUDA, an API for programming NVIDIA GPUs}{12}{subsection.5.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces CUDA, an API for programming NVIDIA GPUs.}}{12}{figure.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Compute capability.}{12}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{About the figure.}{12}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Alternatives.}{13}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Exercise.}{13}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Structure of a CUDA program}{13}{section.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Which part of the program runs on the CPU and which on the GPU.}}{13}{figure.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Examples: ``hello'' to array flip}{13}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}00\_query.cu}{14}{subsection.7.1}\protected@file@percent }
+\newlabel{sec:query}{{7.1}{14}{00\_query.cu}{subsection.7.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Compile and run}{14}{subsection.7.2}\protected@file@percent }
+\newlabel{sec:compile}{{7.2}{14}{Compile and run}{subsection.7.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{The command, part by part.}{14}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What nvcc does.}{14}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Common options.}{14}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Examples with 00\_query.cu.}{15}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What else you can do with the executable.}{17}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}01\_hello.cu}{18}{subsection.7.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{18}{lstlisting.-25}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{18}{lstlisting.-26}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.4}02\_threads.cu}{19}{subsection.7.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{19}{lstlisting.-27}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{19}{lstlisting.-28}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Threads are organized into a grid of blocks.}}{20}{figure.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{The grid.}{20}{section*.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.5}02b\_threads\_2d.cu (2D thread block / multidimensional thread indexing)}{20}{subsection.7.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{20}{lstlisting.-29}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{21}{lstlisting.-30}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.6}03\_blocks.cu}{21}{subsection.7.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Calling a kernel function: 12 input elements, one thread per element.}}{21}{figure.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{22}{lstlisting.-31}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{22}{lstlisting.-32}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces You decide how to divide the grid.}}{23}{figure.8}\protected@file@percent }
+\newlabel{fig:oq1}{{8}{23}{You decide how to divide the grid}{figure.8}{}}
+\@writefile{toc}{\contentsline {paragraph}{OQ1: choosing the split.}{23}{section*.22}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces \texttt  {<{}<{}<1, 12>{}>{}>}: thread $t_i$ handles element $in_i$, one thread per element.}}{24}{figure.9}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces \texttt  {<{}<{}<3, 4>{}>{}>} with the index taken as \texttt  {threadIdx.x} only: wrong.}}{24}{figure.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{OQ2: the importance of correct indexing.}{24}{figure.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.7}03b\_wrong\_index.cu}{24}{subsection.7.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{25}{lstlisting.-34}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{25}{lstlisting.-35}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Correct indexing: add the block offset to get the absolute position.}}{26}{figure.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{OQ2: correct indexing.}{26}{section*.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Grid-stride loop.}{26}{section*.27}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Built-in variables.}{26}{section*.28}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.8}04\_memory.cu}{27}{subsection.7.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{27}{lstlisting.-38}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{27}{lstlisting.-39}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.9}04b\_memory\_explicit.cu}{28}{subsection.7.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{28}{lstlisting.-40}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{29}{lstlisting.-41}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.10}04c\_out\_of\_bounds.cu}{29}{subsection.7.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{29}{lstlisting.-42}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{30}{lstlisting.-43}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why we need bounds.}{31}{section*.35}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.11}05\_bounds.cu}{32}{subsection.7.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{32}{lstlisting.-44}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{32}{lstlisting.-45}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.12}06\_flip.cu}{33}{subsection.7.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{33}{lstlisting.-46}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{33}{lstlisting.-47}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces First session's exercise: flip an array.}}{34}{figure.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.13}07\_flip\_inplace.cu}{35}{subsection.7.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Self-study: practical dim3 examples (2D image, 3D volume)}{36}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}2D: invert a grayscale image of W $\times $ H pixels}{36}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}3D: threshold a volume (CT scan, voxel grid) of X $\times $ Y $\times $ Z voxels}{36}{subsection.8.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Expected for next week}{36}{section.9}\protected@file@percent }
 \gdef \LT@i {\LT@entry 
     {1}{151.11053pt}\LT@entry 
     {1}{325.2417pt}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}08\_flip\_2d.cu: flip a 2D array (mirror an image horizontally)}{21}{subsection.7.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {8}Lexicon}{21}{section.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {part}{Session 02}{24}{section*.19}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {9}Reading}{24}{section.9}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {10}Race conditions}{24}{section.10}\protected@file@percent }
-\newlabel{sec:race}{{10}{24}{Race conditions}{section.10}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}One increment is three operations}{24}{subsection.10.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Race condition: threads x and y both add to the value $T_q$ in memory, which starts at 0.}}{25}{figure.9}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Race condition.}{25}{section*.21}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {10.2}09\_race\_condition.cu}{25}{subsection.10.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {11}Fix 1: atomic operations}{26}{section.11}\protected@file@percent }
-\newlabel{sec:atomics}{{11}{26}{Fix 1: atomic operations}{section.11}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Resource locking: thread y waits until thread x has released the lock on $T_q$. The final result is $S_x + S_y$.}}{26}{figure.10}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {11.1}10\_atomic\_add.cu}{27}{subsection.11.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {11.2}Atomic functions}{27}{subsection.11.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Atomic functions.}}{28}{table.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {12}Fix 2: reduction}{28}{section.12}\protected@file@percent }
-\newlabel{sec:reduction}{{12}{28}{Fix 2: reduction}{section.12}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Reduction of 8 values. Round 1: \texttt  {a[0] = 3 + 4}, \texttt  {a[1] = 1 + 1}, \texttt  {a[2] = 7 + 6}, \texttt  {a[3] = 0 + 3}.}}{28}{table.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {12.1}11\_reduction.cu}{29}{subsection.12.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {12.2}11b\_reduction\_figure.cu}{30}{subsection.12.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Reduction of 16 values, pairing neighbours: stride 1, 2, 4, 8.}}{30}{figure.11}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {12.3}12\_reduction\_blocks.cu}{31}{subsection.12.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {13}CPU versus GPU}{32}{section.13}\protected@file@percent }
-\newlabel{sec:timing}{{13}{32}{CPU versus GPU}{section.13}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {13.1}13\_timing.cu}{32}{subsection.13.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {14}Locks}{33}{section.14}\protected@file@percent }
-\newlabel{sec:locks}{{14}{33}{Locks}{section.14}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {14.1}14\_lock.cu}{33}{subsection.14.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {15}Exercise: histogram (sessions 01 + 02)}{34}{section.15}\protected@file@percent }
-\newlabel{sec:histogram}{{15}{34}{Exercise: histogram (sessions 01 + 02)}{section.15}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {15.1}15\_histogram.cu (solution)}{35}{subsection.15.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {16}Submission: maximum intensity projection}{36}{section.16}\protected@file@percent }
-\newlabel{sec:submission}{{16}{36}{Submission: maximum intensity projection}{section.16}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Expected result: the MIP of the aneurism volume (256 slices).}}{36}{figure.12}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {16.1}Data}{36}{subsection.16.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {16.2}How to use volume.h}{37}{subsection.16.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {16.3}Tasks}{38}{subsection.16.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {16.4}Questions}{38}{subsection.16.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {16.5}Report}{38}{subsection.16.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {17}Lexicon}{39}{section.17}\protected@file@percent }
-\newlabel{sec:lexicon}{{17}{39}{Lexicon}{section.17}{}}
-\@writefile{toc}{\contentsline {part}{Cheat sheet}{40}{section*.22}\protected@file@percent }
-\gdef \@abspage@last{40}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}08\_flip\_2d.cu: flip a 2D array (mirror an image horizontally)}{37}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Lexicon}{37}{section.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {part}{Session 02}{40}{section*.40}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {11}Reading}{40}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {12}Race conditions}{40}{section.12}\protected@file@percent }
+\newlabel{sec:race}{{12}{40}{Race conditions}{section.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {12.1}One increment is three operations}{40}{subsection.12.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Race condition: threads x and y both add to the value $T_q$ in memory, which starts at 0.}}{41}{figure.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Race condition.}{41}{section*.42}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {12.2}09\_race\_condition.cu}{41}{subsection.12.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {13}Fix 1: atomic operations}{42}{section.13}\protected@file@percent }
+\newlabel{sec:atomics}{{13}{42}{Fix 1: atomic operations}{section.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Resource locking: thread y waits until thread x has released the lock on $T_q$. The final result is $S_x + S_y$.}}{43}{figure.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.1}10\_atomic\_add.cu}{43}{subsection.13.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {13.2}Atomic functions}{44}{subsection.13.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Atomic functions.}}{44}{table.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {14}Fix 2: reduction}{44}{section.14}\protected@file@percent }
+\newlabel{sec:reduction}{{14}{44}{Fix 2: reduction}{section.14}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Reduction of 8 values. Round 1: \texttt  {a[0] = 3 + 4}, \texttt  {a[1] = 1 + 1}, \texttt  {a[2] = 7 + 6}, \texttt  {a[3] = 0 + 3}.}}{45}{table.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.1}11\_reduction.cu}{45}{subsection.14.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.2}11b\_reduction\_figure.cu}{46}{subsection.14.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Reduction of 16 values, pairing neighbours: stride 1, 2, 4, 8.}}{46}{figure.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.3}12\_reduction\_blocks.cu}{47}{subsection.14.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {14.4}12b\_reduction\_race.cu: finding the race with racecheck}{48}{subsection.14.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {15}CPU versus GPU}{49}{section.15}\protected@file@percent }
+\newlabel{sec:timing}{{15}{49}{CPU versus GPU}{section.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {15.1}13\_timing.cu}{49}{subsection.15.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {15.2}13b\_prefetch.cu: moving managed memory before the kernel}{50}{subsection.15.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {15.3}Exercise: block size}{52}{subsection.15.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {16}Locks}{52}{section.16}\protected@file@percent }
+\newlabel{sec:locks}{{16}{52}{Locks}{section.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {16.1}14\_lock.cu}{52}{subsection.16.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {17}Exercise: histogram (sessions 01 + 02)}{53}{section.17}\protected@file@percent }
+\newlabel{sec:histogram}{{17}{53}{Exercise: histogram (sessions 01 + 02)}{section.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {17.1}15\_histogram.cu (solution)}{54}{subsection.17.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {18}Submission: maximum intensity projection}{55}{section.18}\protected@file@percent }
+\newlabel{sec:submission}{{18}{55}{Submission: maximum intensity projection}{section.18}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {16}{\ignorespaces Expected result: the MIP of the aneurism volume (256 slices).}}{55}{figure.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.1}Data}{55}{subsection.18.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.2}How to use volume.h}{56}{subsection.18.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.3}Tasks}{57}{subsection.18.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.4}Questions}{57}{subsection.18.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {18.5}Report}{57}{subsection.18.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {19}Lexicon}{58}{section.19}\protected@file@percent }
+\newlabel{sec:lexicon}{{19}{58}{Lexicon}{section.19}{}}
+\@writefile{toc}{\contentsline {part}{Session 03}{59}{section*.43}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {20}Reading}{59}{section.20}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {21}Warps}{59}{section.21}\protected@file@percent }
+\newlabel{sec:warps}{{21}{59}{Warps}{section.21}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {17}{\ignorespaces A warp.}}{60}{figure.17}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces Threads are grouped into warps and mapped to cores.}}{60}{figure.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {21.1}Warps on an RTX 2080}{60}{subsection.21.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {21.2}16\_warps.cu}{61}{subsection.21.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{62}{section.22}\protected@file@percent }
+\newlabel{sec:overprovision}{{22}{62}{Over-provisioning: more warps than needed}{section.22}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {19}{\ignorespaces ``Warping'' can over-provision GPU resources.}}{62}{figure.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {23}Thread divergence}{63}{section.23}\protected@file@percent }
+\newlabel{sec:divergence}{{23}{63}{Thread divergence}{section.23}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {20}{\ignorespaces Thread divergence within a warp.}}{63}{figure.20}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {23.1}17\_divergence.cu}{64}{subsection.23.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {24}Striding}{65}{section.24}\protected@file@percent }
+\newlabel{sec:striding}{{24}{65}{Striding}{section.24}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {21}{\ignorespaces Striding: 4 threads process 10 elements in 3 iterations.}}{66}{figure.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{66}{subsection.24.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{67}{section.25}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {22}{\ignorespaces Striding, divergence, and warps on an example.}}{67}{figure.22}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{67}{subsection.25.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {26}Submission: image inversion}{69}{section.26}\protected@file@percent }
+\newlabel{sec:submission3}{{26}{69}{Submission: image inversion}{section.26}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {23}{\ignorespaces Goal of the exercise.}}{69}{figure.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.1}Data layout}{69}{subsection.26.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.2}image.h}{69}{subsection.26.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.3}How to use image.h}{71}{subsection.26.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.4}Tasks}{71}{subsection.26.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {24}{\ignorespaces Some pointers (1/3).}}{71}{figure.24}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {25}{\ignorespaces Some pointers (2/3).}}{72}{figure.25}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {26}{\ignorespaces Some pointers (3/3).}}{72}{figure.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.5}Questions}{73}{subsection.26.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.6}Report}{73}{subsection.26.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {27}Lexicon}{73}{section.27}\protected@file@percent }
+\newlabel{sec:lexicon3}{{27}{73}{Lexicon}{section.27}{}}
+\@writefile{toc}{\contentsline {part}{Cheat sheet}{75}{section*.45}\protected@file@percent }
+\gdef \@abspage@last{75}

@@ -1,0 +1,682 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+\session{03}{26-11-2026}
+
+New in this session:
+\begin{itemize}[nosep]
+  \item warps: how a block is split into warps, and how many warps a launch creates
+  \item how warps are scheduled on an SM
+  \item thread divergence
+  \item striding: one thread for several elements
+  \item data layout: interleaved (\texttt{RGBRGB\ldots}) versus planar (\texttt{RR\ldots GG\ldots BB\ldots})
+  \item \texttt{image.h}: reading and writing an RGB image
+\end{itemize}
+
+%=====================================================================
+\section{Reading}
+
+CUDA Programming Guide:
+\begin{itemize}[nosep]
+  \item 2.3.1.\ Basics of SIMT and 2.3.2.\ Thread Hierarchy (how threads are assigned to warps):\\
+    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html#basics-of-simt}
+  \item 2.3.7.\ Kernel Launch and Occupancy:\\
+    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html#kernel-launch-and-occupancy}
+  \item 5.1.\ Compute Capabilities: the limits per SM (threads, warps, blocks) for compute capability 7.5:\\
+    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html}
+\end{itemize}
+
+%=====================================================================
+\section{Warps}
+\label{sec:warps}
+
+A warp is a group of 32 threads of the same block that the hardware schedules and executes together: one instruction at a time, for all its threads (SIMT, session 01). The built-in variable \texttt{warpSize} holds the 32.
+
+The threads of a block are split into warps in the order of their index: threads 0--31 form warp 0, threads 32--63 warp 1, and so on. For a 2D or 3D block, the index that counts is the linear index \texttt{threadIdx.x + threadIdx.y * blockDim.x + threadIdx.z * blockDim.x * blockDim.y} (x counts fastest, see 02b): a block of $16 \times 16$ threads is split into 8 warps of 2 rows each.
+
+A warp never spans two blocks. When the block size is not a multiple of 32, the last warp of every block is a \emph{partial} warp: its unused lanes are switched off, but the warp still takes a full warp's place. The number of warps of a launch is therefore
+\[
+  \mathrm{number\ of\ warps} = \left\lceil \frac{\mathrm{threads\ per\ block}}{32} \right\rceil \cdot \mathrm{number\ of\ blocks}.
+\]
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\textbf{Launch} & \textbf{Threads} & \textbf{Warps} & \textbf{Lanes} & \textbf{Idle lanes}\\\hline
+\texttt{foo<{}<{}<2, 64>{}>{}>()} & 128 & $2 \cdot 2 = 4$ & 128 & 0\\
+\texttt{foo<{}<{}<4, 33>{}>{}>()} & 132 & $2 \cdot 4 = 8$ & 256 & 124\\
+\end{tabular}
+\end{center}
+\texttt{<{}<{}<4, 33>{}>{}>} has only 4 threads more than \texttt{<{}<{}<2, 64>{}>{}>}, but twice as many warps: every block has a warp with 1 used lane and 31 idle lanes. The slides call the lanes ``cores'': 132 threads that need 256 cores.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-07.pdf}
+\caption{A warp.}
+\end{figure}
+
+Other names for the same idea: a \emph{sub-group} in OpenCL and SYCL, a \emph{wavefront} on AMD GPUs (64 threads on older AMD GPUs, 32 or 64 on newer ones).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-08.pdf}
+\caption{Threads are grouped into warps and mapped to cores.}
+\end{figure}
+
+\subsection{Warps on an RTX 2080}
+The slide uses a GT 740 (2 SMs with 192 cores each). This text uses an RTX 2080 (Turing, compute capability 7.5):
+\begin{itemize}[nosep]
+  \item 46 SMs of 64 FP32 cores each: 2944 cores in total.
+  \item Every SM consists of 4 processing blocks. Each has 16 FP32 cores, 16 INT32 cores and its own \textbf{warp scheduler}.
+  \item At most 1024 threads (32 warps) and at most 16 blocks can be resident on one SM at the same time.
+\end{itemize}
+A block is assigned to one SM and stays there; its warps are divided over the 4 warp schedulers. In every clock cycle, each scheduler picks one of its warps that is ready (not waiting for memory, for example) and issues that warp's next instruction. With 16 FP32 cores per processing block, an FP32 instruction for the 32 threads of a warp takes 2 cycles.
+
+So ``a warp needs 32 cores'' is a simplification. A warp does not own cores; it occupies one of the 32 warp places of an SM, and every instruction it issues costs the same, however many of its lanes are used. Two consequences:
+\begin{itemize}[nosep]
+  \item \textbf{Idle lanes are wasted work.} A partial warp costs as much as a full one. Block sizes should be a multiple of 32.
+  \item \textbf{Many more threads than cores.} The whole RTX 2080 holds up to $46 \times 1024 = 47\,104$ threads at once for 2944 cores. The surplus is not a problem: it is what lets the schedulers hide memory latency by switching to another warp (session 01).
+\end{itemize}
+
+\subsection{16\_warps.cu}
+\textbf{Problem definition:} Launch the same kernel with \texttt{<{}<{}<2, 64>{}>{}>} and with \texttt{<{}<{}<4, 33>{}>{}>}. The first thread of every warp prints its block, the number of its warp within the block, the threads in that warp, and how many of the 32 lanes are used. Compute the number of warps on the CPU with the formula above and compare.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+__global__ void warps() {
+    // warpSize: built-in variable, 32 on every NVIDIA GPU.
+    // Threads 0..31 of a block form warp 0, threads 32..63 warp 1, ...
+    //   warp = which warp of the block this thread is in
+    //   lane = the position of this thread within its warp: 0..31
+    int warp = threadIdx.x / warpSize;
+    int lane = threadIdx.x % warpSize;
+
+    // The first thread of this warp, and how many lanes of the warp are used.
+    // All 32, except in the last warp of a block whose size is not a multiple of 32.
+    // (int) because blockDim.x is unsigned: without it, blockDim.x - first would be computed unsigned.
+    int first = warp * warpSize;
+    int used = min(warpSize, (int)blockDim.x - first);
+
+    // Only lane 0 prints, so there is one line per warp.
+    if (lane == 0)
+        printf("block %d warp %d: threads %2d..%2d, %2d of %d lanes used\n",
+               blockIdx.x, warp, first, first + used - 1, used, warpSize);
+}
+
+// A normal CPU function: computes the number of warps, then launches the kernel.
+void launch(int blocks, int threads) {
+    // Warps per block: ceil(threads / 32), with the integer ceil division of session 01.
+    // A warp never spans two blocks, so the rounding happens per block.
+    int warps_per_block = (threads + 31) / 32;
+    int total = warps_per_block * blocks;
+    printf("<<<%d, %d>>>: %d threads, %d warps, %d lanes, %d idle\n",
+           blocks, threads, blocks * threads, total, total * 32, total * 32 - blocks * threads);
+
+    warps<<<blocks, threads>>>();
+    cudaDeviceSynchronize();
+}
+
+int main() {
+    launch(2, 64);
+    launch(4, 33);
+}
+
+// Output (the order of the blocks, and of the warps within a block, can differ between runs):
+// <<<2, 64>>>: 128 threads, 4 warps, 128 lanes, 0 idle
+// block 0 warp 0: threads  0..31, 32 of 32 lanes used
+// block 0 warp 1: threads 32..63, 32 of 32 lanes used
+// block 1 warp 0: threads  0..31, 32 of 32 lanes used
+// block 1 warp 1: threads 32..63, 32 of 32 lanes used
+// <<<4, 33>>>: 132 threads, 8 warps, 256 lanes, 124 idle
+// block 0 warp 0: threads  0..31, 32 of 32 lanes used
+// block 0 warp 1: threads 32..32,  1 of 32 lanes used
+// block 1 warp 0: threads  0..31, 32 of 32 lanes used
+// block 1 warp 1: threads 32..32,  1 of 32 lanes used
+// block 2 warp 0: threads  0..31, 32 of 32 lanes used
+// block 2 warp 1: threads 32..32,  1 of 32 lanes used
+// block 3 warp 0: threads  0..31, 32 of 32 lanes used
+// block 3 warp 1: threads 32..32,  1 of 32 lanes used
+//
+// The threads numbers restart in every block: a warp never spans two blocks.
+\end{lstlisting}
+
+\textbf{Try it}: \texttt{launch(1, 100)} (4 warps, 28 idle lanes) and \texttt{launch(1, 1024)} (32 warps: exactly the maximum one SM of an RTX 2080 can hold).
+
+%=====================================================================
+\section{Over-provisioning: more warps than needed}
+\label{sec:overprovision}
+
+The launch decides how many warps exist, and every warp costs a warp place on an SM and the same issue work per instruction, however many lanes it uses. A bad launch can therefore ask far more of the GPU than the work needs. The slide's example: an input array of 384 elements and a GPU with 384 cores (the GT 740: 2 SMs of 192 cores).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-13.pdf}
+\caption{``Warping'' can over-provision GPU resources.}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{@{}lrp{0.28\linewidth}p{0.36\linewidth}@{}}
+\textbf{Launch} & \textbf{Warps} & \textbf{Slide} & \textbf{What happens}\\\hline
+\texttt{<{}<{}<2, 192>{}>{}>} & $6 \cdot 2 = 12$ & requires 384 cores & 2 blocks, one per SM; every lane does useful work.\\
+\texttt{<{}<{}<384, 1>{}>{}>} & $1 \cdot 384 = 384$ & requires 12\,288 cores & 384 warps with 1 used lane each: every instruction is issued 384 times instead of 12, and 31 of 32 lanes are idle.\\
+\texttt{<{}<{}<1, 192>{}>{}>} & 6 & 192 cores, 2 thread iterations & Only 192 threads for 384 elements: with striding (Section~\ref{sec:striding}) every thread handles 2 elements. One block uses one SM only.\\
+\texttt{<{}<{}<1, 384>{}>{}>} & 12 & 192 cores, 2 scheduling iterations & One block, so one SM: its 12 warps take turns on that SM's cores; the other SM stays idle.\\
+\end{tabular}
+\end{center}
+
+``Requires 12\,288 cores'' should be read as: 384 warps $\times$ 32 lanes of issue work for 384 threads. The warps do not need all those cores at the same time; they take turns, which takes 32 times longer than necessary.
+
+On the RTX 2080 the numbers change, the lessons do not:
+\begin{itemize}[nosep]
+  \item Use a block size that is a multiple of 32, so no lanes are wasted (\texttt{<{}<{}<384, 1>{}>{}>} is the worst case).
+  \item Use enough blocks to give every SM work: a single block uses 1 of the 46 SMs (2\,\% of the GPU), whatever its size.
+  \item 384 elements cannot keep an RTX 2080 busy at all: filling it takes $46 \times 1024 = 47\,104$ resident threads. For small inputs the launch overhead (a few microseconds) dominates anyway.
+\end{itemize}
+\textbf{Try it}: use \texttt{launch()} from 16\_warps to print the warp counts of the four launches above (for \texttt{<{}<{}<384, 1>{}>{}>}, remove the kernel launch to avoid 384 printed lines).
+
+%=====================================================================
+\section{Thread divergence}
+\label{sec:divergence}
+
+All threads of a warp execute the same instruction. When a branch (\texttt{if}, \texttt{switch}, a loop with a different number of iterations per thread) sends the threads of one warp different ways, the warp executes the paths one after the other: first one path, with the threads of the other path switched off, then the other path. The time of the warp is the sum of both paths. This is \textbf{thread divergence}:
+\begin{itemize}[nosep]
+  \item Part of the warp has a longer path and keeps working.
+  \item The other part of the warp is idle: it has finished, or waits for its turn.
+  \item Idle threads occupy lanes without processing data.
+\end{itemize}
+Divergence only exists \emph{within} a warp. Different warps that take different paths cost nothing extra: they are scheduled independently. Since compute capability 7.0, every thread of a warp has its own program counter (independent thread scheduling), but the threads of a warp still execute one path at a time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-14.pdf}
+\caption{Thread divergence within a warp.}
+\end{figure}
+
+The slide's example: even threads add, odd threads multiply. Every warp contains both, so every warp diverges.
+\begin{lstlisting}[language=CUDA]
+__global__ void addOrMultiply(int* a, int* b, int* c) {
+    int tid = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (tid % 2 == 0) {     // If tid is even, add elements
+        c[tid] = a[tid] + b[tid];
+    } else {                // If tid is odd, multiply elements
+        c[tid] = a[tid] * b[tid];
+    }
+}
+\end{lstlisting}
+For paths this short, the compiler usually does not branch at all. It computes both results and keeps one, with \emph{predication}: an instruction with a condition in front of it (\texttt{@P0}) only has an effect for the threads where the condition holds. The SASS for compute capability 7.5 (\texttt{nvcc -arch=sm\_75 -cubin}, then \texttt{cuobjdump -sass}, shortened) has no branch:
+\begin{lstlisting}[language={},numbers=none]
+LDG.E.SYS R2, [R2] ;                    load a[tid]
+LDG.E.SYS R5, [R4] ;                    load b[tid]
+LOP3.LUT R0, R6, 0x1, RZ, 0xc0, !PT ;   R0 = tid & 1
+ISETP.NE.U32.AND P0, PT, R0, 0x1, PT ;  P0 = (tid is even)
+IMAD R9, R2, R5, RZ ;                   R9 = a * b         (all threads)
+@P0 IADD3 R9, R2, R5, RZ ;              R9 = a + b         (only where P0)
+STG.E.SYS [R6], R9 ;                    store c[tid]
+\end{lstlisting}
+Divergence costs time when the paths are long: loops, function calls, many instructions. Then the compiler emits a real branch (\texttt{@P0 BRA}) and the warp runs both paths.
+
+Ways to avoid or reduce it:
+\begin{itemize}[nosep]
+  \item Make the condition the same for all threads of a warp: branch on \texttt{threadIdx.x / 32} instead of \texttt{threadIdx.x}.
+  \item Reorder the data so that elements that take the same path are next to each other, and therefore in the same warp (the planar layout of the submission).
+  \item Keep the code in the branches short, so the compiler can use predication.
+\end{itemize}
+
+\subsection{17\_divergence.cu}
+\textbf{Problem definition:} Two device functions do different work of similar length on a float. Time three kernels on $2^{22}$ elements: all threads take path A; even \emph{warps} take path A and odd warps path B; even \emph{threads} take path A and odd threads path B.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define N (1 << 22)
+#define K 200
+
+// Two paths with different instructions, long enough that the compiler cannot use predication:
+// it has to emit a real branch.
+__device__ float path_a(float x) {
+    for (int k = 0; k < K; k++) x = x * 1.0001f + 0.5f;
+    return x;
+}
+
+__device__ float path_b(float x) {
+    for (int k = 0; k < K; k++) x = sqrtf(x + 1.0f);
+    return x;
+}
+
+// Reference: no branch, every thread takes path A.
+__global__ void one_path(float* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) a[i] = path_a(a[i]);
+}
+
+// Branch per WARP: threadIdx.x / warpSize is the same for all 32 threads of a warp.
+// Every warp takes one path: no divergence. Half of the warps run A, the other half B.
+__global__ void per_warp(float* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        if ((threadIdx.x / warpSize) % 2 == 0) a[i] = path_a(a[i]);
+        else                                   a[i] = path_b(a[i]);
+    }
+}
+
+// Branch per THREAD: every warp has 16 threads for A and 16 for B.
+// Every warp runs path A (16 lanes idle), then path B (the other 16 lanes idle).
+__global__ void per_thread(float* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        if (threadIdx.x % 2 == 0) a[i] = path_a(a[i]);
+        else                      a[i] = path_b(a[i]);
+    }
+}
+
+// Time one kernel, with a warm-up launch first and CUDA events around the second launch (session 02).
+// void (*kernel)(float*, int) is a function pointer: any kernel that takes (float*, int) can be passed.
+float time_kernel(void (*kernel)(float*, int), float* a) {
+    int threads = 256;
+    int blocks = (N + threads - 1) / threads;
+
+    kernel<<<blocks, threads>>>(a, N);
+
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+    cudaEventRecord(start);
+    kernel<<<blocks, threads>>>(a, N);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    float ms;
+    cudaEventElapsedTime(&ms, start, stop);
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+    return ms;
+}
+
+int main() {
+    float* a;
+    cudaMallocManaged(&a, N * sizeof(float));
+    for (int i = 0; i < N; i++) a[i] = 1.0f;
+
+    printf("one path:            %.3f ms\n", time_kernel(one_path, a));
+    printf("branch per warp:     %.3f ms\n", time_kernel(per_warp, a));
+    printf("branch per thread:   %.3f ms\n", time_kernel(per_thread, a));
+
+    cudaFree(a);
+}
+
+// Output (illustrative, not measured; the numbers depend on the GPU):
+// one path:            1.000 ms
+// branch per warp:     1.500 ms
+// branch per thread:   3.000 ms
+//
+// What to look for:
+//   per_warp   ~ the average of path A and path B: every warp runs one path.
+//   per_thread ~ path A + path B: every warp runs both paths, half of its lanes idle each time.
+// Same work, same threads, same result per element: only the grouping of the paths into warps differs.
+\end{lstlisting}
+\textbf{Try it}: change \texttt{K} to 1. With very short paths the difference becomes small: check with \texttt{cuobjdump -sass} whether the branch is still there.
+
+%=====================================================================
+\section{Striding}
+\label{sec:striding}
+
+So far every thread handled exactly one element. When the number of threads and the number of elements do not match 1:1, a thread can handle several elements: the \texttt{if (i < n)} of session 01 becomes a loop (\texttt{for} or \texttt{while}). This is \textbf{striding}, the grid-stride loop of session 01:
+\[
+  \mathrm{index} = \mathrm{abs\_tid} + k \cdot \mathrm{grid\_size}, \qquad k = 0, 1, 2, \ldots \quad \mathrm{while\ index} < \mathrm{input\_size}
+\]
+with \texttt{abs\_tid} the global index of the thread and \texttt{grid\_size = gridDim.x * blockDim.x} the total number of threads in the grid.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-15.pdf}
+\caption{Striding: 4 threads process 10 elements in 3 iterations.}
+\end{figure}
+
+Why step by the grid size, and not give every thread its own block of consecutive elements? In every iteration, neighbouring threads then access neighbouring elements, so a warp reads 32 consecutive elements at once. That is the fastest way to access memory (Memory session). With consecutive blocks per thread, the 32 threads of a warp would access 32 elements far apart.
+
+Advantages: any grid size works for any input size, so the grid can be chosen for the GPU (for example a multiple of the number of SMs) instead of for the data, and the input can be larger than the number of threads a launch can have.
+
+\subsection{18\_stride.cu}
+\textbf{Problem definition:} Add 1 to each element of an array of 16 elements (0, 1, \ldots, 15) using 12 threads (3 blocks of 4), with striding. Every thread prints which elements it handles.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define N 16
+
+__global__ void add_one(int* a, int n) {
+    // abs_tid: the global index of the thread (session 01)
+    // grid_size: the total number of threads in the grid = the step between the elements of one thread
+    int abs_tid = blockIdx.x * blockDim.x + threadIdx.x;
+    int grid_size = gridDim.x * blockDim.x;
+
+    // The bounds check is now the loop condition: thread t handles t, t + 12, t + 24, ... as long as < n.
+    // Written with k to follow the formula; the usual short form is
+    //   for (int i = abs_tid; i < n; i += grid_size)
+    for (int k = 0; abs_tid + k * grid_size < n; k++) {
+        int index = abs_tid + k * grid_size;
+        a[index] += 1;
+        printf("thread %2d, k = %d: index %2d\n", abs_tid, k, index);
+    }
+}
+
+int main() {
+    int* a;
+    cudaMallocManaged(&a, N * sizeof(int));
+    for (int i = 0; i < N; i++) a[i] = i;
+
+    // 12 threads for 16 elements: threads 0..3 handle 2 elements, threads 4..11 handle 1.
+    add_one<<<3, 4>>>(a, N);
+    cudaDeviceSynchronize();
+
+    for (int i = 0; i < N; i++) printf("%d ", a[i]);
+    printf("\n");
+
+    cudaFree(a);
+}
+
+// Output (the order of the lines can differ between runs):
+// thread  0, k = 0: index  0
+// thread  1, k = 0: index  1
+// ...
+// thread 11, k = 0: index 11
+// thread  0, k = 1: index 12
+// thread  1, k = 1: index 13
+// thread  2, k = 1: index 14
+// thread  3, k = 1: index 15
+// 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+\end{lstlisting}
+
+%=====================================================================
+\section{Striding, divergence and warps: an example}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-20.pdf}
+\caption{Striding, divergence, and warps on an example.}
+\end{figure}
+
+The slide's example: one block of 256 threads, an input of 260 elements, with striding. (The slide uses a GT 740; the answers below are for the RTX 2080.)
+
+\textbf{Is there thread divergence?} Yes. Threads 0--3 handle 2 elements (0 and 256, \ldots, 3 and 259); threads 4--255 handle 1. In warp 0, threads 0--3 run a second iteration of the loop while threads 4--31 have left it and wait: the warp runs that iteration for 4 useful lanes out of 32. With an input that is a multiple of 32, for example 288 elements, all 32 threads of warp 0 run 2 iterations and all other warps 1: no warp diverges. Warp 0 still works longer than the others; that is load imbalance, not divergence.
+
+\textbf{How many cores are used?} One block runs on one SM. On the RTX 2080 that is 64 of the 2944 FP32 cores, 1 of the 46 SMs. (On the GT 740 of the slide: 192 of 384 cores.) For 260 elements, a better launch is the usual one: \texttt{(260 + 255) / 256} blocks of 256, or for a larger input a grid-stride loop with a grid that gives every SM work.
+
+\subsection{19\_stride\_warps.cu}
+\textbf{Problem definition:} One block of 256 threads processes 260 elements, and then 288 elements, with striding. Every thread stores how many iterations it ran. On the CPU, print for every warp the smallest and the largest number of iterations of its threads, and whether the warp diverges.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define THREADS 256
+
+// Every thread counts the iterations of its striding loop and stores the count.
+__global__ void count(int* iters, int n) {
+    int abs_tid = blockIdx.x * blockDim.x + threadIdx.x;
+    int grid_size = gridDim.x * blockDim.x;
+
+    int k = 0;
+    for (int index = abs_tid; index < n; index += grid_size) k++;
+    iters[abs_tid] = k;
+}
+
+void run(int n) {
+    int* iters;
+    cudaMallocManaged(&iters, THREADS * sizeof(int));
+
+    count<<<1, THREADS>>>(iters, n);
+    cudaDeviceSynchronize();
+
+    // Warp w consists of threads 32w .. 32w + 31. A warp diverges when its threads run a different number of iterations.
+    printf("%d elements, 1 block of %d threads:\n", n, THREADS);
+    for (int w = 0; w < THREADS / 32; w++) {
+        int lo = iters[w * 32], hi = iters[w * 32];
+        for (int lane = 1; lane < 32; lane++) {
+            int k = iters[w * 32 + lane];
+            if (k < lo) lo = k;
+            if (k > hi) hi = k;
+        }
+        printf("  warp %d: %d..%d iterations%s\n", w, lo, hi, lo != hi ? "  <- divergent" : "");
+    }
+    cudaFree(iters);
+}
+
+int main() {
+    run(260);
+    run(288);
+}
+
+// Output:
+// 260 elements, 1 block of 256 threads:
+//   warp 0: 1..2 iterations  <- divergent
+//   warp 1: 1..1 iterations
+//   warp 2: 1..1 iterations
+//   warp 3: 1..1 iterations
+//   warp 4: 1..1 iterations
+//   warp 5: 1..1 iterations
+//   warp 6: 1..1 iterations
+//   warp 7: 1..1 iterations
+// 288 elements, 1 block of 256 threads:
+//   warp 0: 2..2 iterations
+//   warp 1: 1..1 iterations
+//   ...
+//   warp 7: 1..1 iterations
+//
+// 288 = 256 + 32: the extra elements fill exactly one warp, so no warp diverges.
+\end{lstlisting}
+
+%=====================================================================
+\section{Submission: image inversion}
+\label{sec:submission3}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-22.pdf}
+\caption{Goal of the exercise.}
+\end{figure}
+
+\textbf{Part 1, warps.} Implement a kernel that inverts an RGB image: $x = 255 - x$ for every colour component (R, G and B) of every pixel, $x \in [0, 255]$. Assess how the number of threads (full and partial warps) influences the computation time.
+
+\textbf{Part 2, thread divergence.} Change the kernel so that the R component is computed differently: if $100 < x < 200$, then $x = (x \bmod 25) \cdot 10$; otherwise $x = 255 - x$ as before. G and B are inverted as in part 1. Assess how thread divergence influences the computation time.
+
+\subsection{Data layout}
+In memory an RGB image is one array of $W \cdot H \cdot 3$ bytes. Two common layouts:
+\begin{itemize}[nosep]
+  \item \textbf{Interleaved} (\texttt{RGBRGB\ldots RGB}): the three values of a pixel are next to each other. Pixel $(x, y)$, channel $c$ (0 = R, 1 = G, 2 = B) is at index \texttt{3 * (y * W + x) + c}; element $i$ belongs to channel \texttt{i \% 3}. This is how PPM files (and most image formats) store pixels.
+  \item \textbf{Planar} (\texttt{RR\ldots R GG\ldots G BB\ldots B}): first all R values, then all G, then all B. Channel $c$ of pixel $p$ is at index \texttt{c * W * H + p}; element $i$ belongs to channel \texttt{i / (W * H)}.
+\end{itemize}
+With one thread per element, the channel decides the path in part 2. Interleaved: every warp holds R, G and B elements, so every warp contains threads of both paths. Planar: a warp holds elements of one channel only, except the one or two warps at the border between two channels. (Within the R channel, the data still decides the path: pixels inside and outside $(100, 200)$ can sit in the same warp.)
+
+\subsection{image.h}
+\texttt{image.h} reads and writes binary PPM images (P6): a short text header (\texttt{P6}, width, height, 255) followed by 3 bytes per pixel, interleaved, row after row. The pixels are returned in managed memory, so they can be used directly in kernels. PPM files open in a normal image viewer. Convert any photo to PPM with ImageMagick (\texttt{sudo apt install imagemagick}): \texttt{convert photo.jpg photo.ppm} (ImageMagick 7: \texttt{magick photo.jpg photo.ppm}). Use a large photo for the timing, for example $3840 \times 2160$ pixels (resize with \texttt{convert photo.jpg -resize 3840x2160! photo.ppm}).
+
+\begin{lstlisting}[language=CUDA]
+// image.h: read and write an 8-bit RGB image in binary PPM format (P6).
+//
+//   int w, h;
+//   unsigned char* img = read_ppm("photo.ppm", &w, &h);  // w * h * 3 bytes: R G B R G B ..., row after row; managed memory
+//   write_ppm("inverted.ppm", img, w, h);
+//   cudaFree(img);
+//
+// Pixel (x, y) has its R, G and B values at img[3 * (y * w + x) + 0, 1, 2].
+// Convert any image to PPM with ImageMagick:  convert photo.jpg photo.ppm
+
+#pragma once
+#include <cstdio>
+#include <cctype>
+
+// Read the next number of the PPM header, skipping whitespace and # comments.
+inline int ppm_number(FILE* f) {
+    int c = fgetc(f);
+    while (c == '#' || isspace(c)) {
+        if (c == '#')
+            while (c != '\n' && c != EOF) c = fgetc(f);
+        c = fgetc(f);
+    }
+    int v = 0;
+    while (isdigit(c)) {
+        v = 10 * v + (c - '0');
+        c = fgetc(f);
+    }
+    return v;
+}
+
+inline unsigned char* read_ppm(const char* path, int* w, int* h) {
+    FILE* f = fopen(path, "rb");
+    if (!f) {
+        printf("cannot open %s\n", path);
+        return nullptr;
+    }
+    if (fgetc(f) != 'P' || fgetc(f) != '6') {
+        printf("%s: not a binary PPM (P6) file\n", path);
+        fclose(f);
+        return nullptr;
+    }
+    *w = ppm_number(f);
+    *h = ppm_number(f);
+    int maxval = ppm_number(f);
+    if (*w <= 0 || *h <= 0 || maxval != 255) {
+        printf("%s: unsupported header (w %d, h %d, maxval %d)\n", path, *w, *h, maxval);
+        fclose(f);
+        return nullptr;
+    }
+    size_t n = (size_t)*w * *h * 3;
+    unsigned char* img;
+    cudaMallocManaged(&img, n);
+    size_t got = fread(img, 1, n, f);
+    fclose(f);
+    if (got != n) {
+        printf("%s: expected %zu bytes of pixel data, read %zu\n", path, n, got);
+        cudaFree(img);
+        return nullptr;
+    }
+    return img;
+}
+
+inline void write_ppm(const char* path, const unsigned char* img, int w, int h) {
+    FILE* f = fopen(path, "wb");
+    if (!f) {
+        printf("cannot open %s\n", path);
+        return;
+    }
+    fprintf(f, "P6\n%d %d\n255\n", w, h);
+    fwrite(img, 1, (size_t)w * h * 3, f);
+    fclose(f);
+}
+\end{lstlisting}
+
+\subsection{How to use image.h}
+\begin{enumerate}[nosep]
+  \item Put \texttt{image.h} and your photo (as \texttt{photo.ppm}) in the same folder as your \texttt{.cu} file.
+  \item Include \texttt{image.h} and use it as below. Use a separate input and output array, as in the flip of session 01: then repeated timed runs all start from the same input.
+  \item Compile and run: \texttt{nvcc -o invert invert.cu}, then \texttt{./invert}. Open \texttt{out.ppm} in an image viewer.
+\end{enumerate}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+#include "image.h"
+
+int main() {
+    int w, h;
+    unsigned char* in = read_ppm("photo.ppm", &w, &h);
+    if (!in) return 1;
+
+    int n = w * h * 3;
+    unsigned char* out;
+    cudaMallocManaged(&out, n);
+
+    // ... compute here ...
+    // pixel (x, y), channel c (0 = R, 1 = G, 2 = B): in[3 * (y * w + x) + c]
+    // element i of the array: channel i % 3
+
+    write_ppm("out.ppm", out, w, h);
+
+    cudaFree(in);
+    cudaFree(out);
+}
+\end{lstlisting}
+
+\subsection{Tasks}
+The pointers from the slides (not obligatory) are worked out in the tasks below.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-23.pdf}
+\caption{Some pointers (1/3).}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-24.pdf}
+\caption{Some pointers (2/3).}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-25.pdf}
+\caption{Some pointers (3/3).}
+\end{figure}
+
+Part 1, warps:
+\begin{enumerate}[nosep]
+  \item CPU: invert the image with a loop over all $W \cdot H \cdot 3$ elements and write it. This is your reference.
+  \item GPU: an inversion kernel with one thread per element (ceil division and bounds check, session 01). Count the elements that differ from the CPU result, and look at the image.
+  \item Add striding to the kernel (Section~\ref{sec:striding}). Check that the whole image is inverted when there are fewer threads than elements, for example 1 thread for every 16 elements. If striding is difficult, start with 18\_stride.
+  \item Timing with one block: time the kernel with 1 block of $T$ threads, for $T = 1, 2, \ldots, 1024$. Plot the time against $T$. What happens just above a multiple of 32?
+  \item Timing with many blocks: time the kernel with 256 threads per block and $1, 2, \ldots, 2 \times$ (number of SMs) blocks. Plot the time against the number of blocks. When does the time stop decreasing? Compare with the number of SMs of your GPU (00\_query).
+\end{enumerate}
+Part 2, thread divergence:
+\begin{enumerate}[nosep]
+  \setcounter{enumi}{5}
+  \item CPU and GPU: a second kernel with the R formula, on the interleaved image. Check the result against a CPU version, and check that the image is indeed different from part 1.
+  \item Planar: rearrange the image into the planar layout (on the CPU, or with a kernel), and write a kernel for the planar layout. Rearrange the result back to interleaved before writing it.
+  \item Timing: time the part 1 and the part 2 kernel on the interleaved and on the planar layout, with the same launch (one thread per element, 256 threads per block). Only the kernel is timed, not the rearranging.
+\end{enumerate}
+
+Timing rules:
+\begin{itemize}[nosep]
+  \item GPU: CUDA events around the kernel launch only. No allocation, no copies and no file reading or writing between the events.
+  \item Do one warm-up launch before timing (as in session 02, 09).
+  \item No CPU access to \texttt{in} or \texttt{out} between the warm-up and the end of the timed runs: a CPU access moves the managed memory back to the CPU.
+  \item Report the average of 10 runs: the time varies, for example because the operating system interrupts.
+  \item CPU: \texttt{std::chrono} around the loop only.
+\end{itemize}
+
+\subsection{Questions}
+\begin{itemize}[nosep]
+  \item How many warps does your kernel launch for $T = 32$, $T = 33$ and $T = 64$ threads? How does that show in the time?
+  \item With one block, how much of the GPU is used? How many blocks did you need before the time stopped decreasing, and why that number?
+  \item With 1 thread for every 16 elements, is the image still correct? How does the time compare with 1 thread per element?
+  \item In the interleaved layout, which threads of a warp take which path in the part 2 kernel? And in the planar layout?
+  \item Did divergence change the time? If the difference is small, explain why. (Hints: how long are the two paths, and does the compiler branch at all? Is this kernel limited by computation or by memory access?)
+\end{itemize}
+
+\subsection{Report}
+Hand in a one-page report with:
+\begin{itemize}[nosep]
+  \item the original image, the inverted image (part 1) and the part 2 image, side by side;
+  \item the correctness check for every GPU version;
+  \item the two timing plots of part 1 and the timing table of part 2;
+  \item the answers to the questions.
+\end{itemize}
+
+%=====================================================================
+\section{Lexicon}
+\label{sec:lexicon3}
+
+\begin{description}[nosep]
+  \item[Divergence] Threads of the same warp take different paths through the code. The warp runs the paths one after the other, with the threads of the other path idle.
+  \item[Grid size] The total number of threads in the grid, \texttt{gridDim.x * blockDim.x}: the step of a striding loop.
+  \item[Interleaved layout] The values of one item are stored next to each other: \texttt{RGBRGB\ldots}.
+  \item[Lane] The position of a thread within its warp, 0--31.
+  \item[Load imbalance] Some threads or warps get more work than others, so the rest waits for them.
+  \item[Partial warp] The last warp of a block whose size is not a multiple of 32: some of its lanes are unused.
+  \item[Planar layout] All values of one kind are stored together: \texttt{RR\ldots GG\ldots BB\ldots}.
+  \item[PPM] A simple image file format: a short text header followed by 3 bytes (R, G, B) per pixel.
+  \item[Predication] Instead of branching, the compiler executes instructions with a condition (\texttt{@P0}): they only have an effect for the threads where the condition holds.
+  \item[Processing block] One of the 4 parts of a Turing SM, with its own cores and warp scheduler.
+  \item[Resident] A block or warp that has been assigned to an SM and has its registers there; it can be scheduled.
+  \item[SASS] The machine code of the GPU (\texttt{cuobjdump -sass}).
+  \item[Striding] A thread processes several elements, \texttt{grid\_size} apart, in a loop (grid-stride loop).
+  \item[Sub-group, wavefront] OpenCL/SYCL and AMD names for a warp.
+  \item[Warp] 32 threads of a block that are scheduled and execute together.
+  \item[Warp scheduler] The unit that selects, every cycle, a ready warp and issues its next instruction.
+  \item[\texttt{warpSize}] Built-in variable: the number of threads in a warp (32).
+\end{description}
+
+\end{document}

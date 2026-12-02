@@ -4,16 +4,6 @@
 \subsection{Goals, learning outcomes, and expectations}
 
 The goal of this course is to introduce students to the fundamentals of general purpose GPU programming. We shall dive into the concepts of parallel multi-thread processing, learning how to leverage the large number of GPU cores and how to efficiently use the device's memory. Among others, concepts such as atomic operation, synchronous multi-threading, and dynamic parallelism are explored during the course. In addition to guided exercises, the students will partake in a short project, tackling a research or programming challenge of their liking using the newly acquired knowledge. By the end, the students are foreseen to have the necessary understanding of GPUs and parallel programming that will allow them to utilize GPUs in their future work. Throughout the course NVIDIA GPUs and C++ are employed (CUDA API).
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-04.pdf}
-\caption{GPUs can execute more threads simultaneously than CPUs.}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-09.pdf}
-\caption{CUDA, an API for programming NVIDIA GPUs.}
-\end{figure}
 
 \subsection{Lab sessions}
 
@@ -24,6 +14,18 @@ The below sections outline the six guided lab sessions (each 3h).
   \item 5 lab sessions
   \item 7 project sessions (6 project, 1 presentations)
 \end{itemize}
+
+\textbf{Topics} of the guided sessions:
+\begin{enumerate}[nosep]
+  \item \textbf{Kernel}: writing and launching kernels, threads, blocks and grids, indexing, bounds checks, unified memory.
+  \item \textbf{Race conditions}: atomic operations, reduction, \texttt{\_\_syncthreads()}, shared memory, locks.
+  \item \textbf{Warps}: how the 32 threads of a warp execute together (SIMT), warp divergence, warp-level functions.
+  \item \textbf{Memory}: the memory hierarchy (registers, shared, constant, global), coalesced access, explicit copies.
+  \item \textbf{Async}: streams, asynchronous copies, overlapping data transfers with kernels.
+  \item \textbf{Dynamic parallelism}: kernels that launch kernels from the GPU. Since CUDA 12, a kernel can no longer call \texttt{cudaDeviceSynchronize()} to wait for the kernels it launched.
+\end{enumerate}
+
+\textbf{Documentation} on Toledo: the CUDA Programming Guide, the course cheat sheet, and the VS Code \texttt{tasks.json} (Section~\ref{sec:run}).
 
 \subsection{Responsibilities and evaluation}
 
@@ -41,6 +43,16 @@ The below sections outline the six guided lab sessions (each 3h).
   \item Code release
 \end{itemize}
 \end{minipage}
+
+\textbf{The single-page lab report.} Each lab session ends with an exercise; its report fits on one page and contains:
+\begin{itemize}[nosep]
+  \item \textbf{Problem}: what the exercise asks, in one or two sentences.
+  \item \textbf{Approach}: how the work is divided over threads and blocks (what one thread does, the launch configuration), and the key lines of the kernel.
+  \item \textbf{Correctness}: how the result was checked against a CPU reference, and the outcome.
+  \item \textbf{Results}: measurements in a table or plot, with what exactly was timed.
+  \item \textbf{Answers} to the questions of the session.
+  \item \textbf{Observations}: what did not work, limitations, possible improvements.
+\end{itemize}
 
 %=====================================================================
 \section{Project}
@@ -92,7 +104,7 @@ In case you don't know where to start, here are a few biased examples:
 Please submit the reports on time, so we can close off the lab on the day of the presentations (focus on the thesis / exams afterwards).
 
 %=====================================================================
-\section{Where to run?}
+\section{Where to run?}\label{sec:run}
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_1_figures/slide-10.pdf}
