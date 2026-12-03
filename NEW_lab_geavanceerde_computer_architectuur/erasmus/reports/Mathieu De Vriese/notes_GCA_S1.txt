@@ -29,5 +29,16 @@ probably a latex issueA
 from my assesment, 14/20
 but if you can fix these errors = 17/20
 
+------------------------
+
+1) fixed
+2) not explained, as discussed
+3) indeed fixed 
+4) fixed
+5) fixed
+
+
+grade: 17/20
+
 
 
