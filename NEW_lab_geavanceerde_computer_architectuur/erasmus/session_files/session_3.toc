@@ -1,0 +1,27 @@
+\contentsline {section}{\numberline {1}Reading}{3}{section.1}%
+\contentsline {section}{\numberline {2}Warps}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Why warps exist}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}What a warp is}{4}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Warps on an RTX 2080}{5}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}16\_warps.cu}{5}{subsection.2.4}%
+\contentsline {paragraph}{Short version.}{5}{lstlisting.-1}%
+\contentsline {paragraph}{Long version.}{6}{lstlisting.-2}%
+\contentsline {section}{\numberline {3}Over-provisioning: more warps than needed}{7}{section.3}%
+\contentsline {section}{\numberline {4}Thread divergence}{8}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Branching versus predication}{9}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}17\_divergence.cu}{9}{subsection.4.2}%
+\contentsline {section}{\numberline {5}Striding}{11}{section.5}%
+\contentsline {subsection}{\numberline {5.1}18\_stride.cu}{11}{subsection.5.1}%
+\contentsline {section}{\numberline {6}Striding, divergence and warps: an example}{12}{section.6}%
+\contentsline {subsection}{\numberline {6.1}19\_stride\_warps.cu}{13}{subsection.6.1}%
+\contentsline {section}{\numberline {7}Submission: point operations on an image}{14}{section.7}%
+\contentsline {subsection}{\numberline {7.1}The operations}{14}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Part 1: warps}{15}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Part 2: thread divergence}{15}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Data layout}{16}{subsection.7.4}%
+\contentsline {subsection}{\numberline {7.5}image.h}{16}{subsection.7.5}%
+\contentsline {subsection}{\numberline {7.6}How to use image.h}{17}{subsection.7.6}%
+\contentsline {subsection}{\numberline {7.7}Timing rules}{19}{subsection.7.7}%
+\contentsline {subsection}{\numberline {7.8}Questions}{19}{subsection.7.8}%
+\contentsline {subsection}{\numberline {7.9}Report}{19}{subsection.7.9}%
+\contentsline {section}{\numberline {8}Lexicon}{20}{section.8}%

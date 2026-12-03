@@ -8,6 +8,7 @@ New in this session:
   \item how warps are scheduled on an SM
   \item thread divergence
   \item striding: one thread for several elements
+  \item point operations on images: colour inversion, false colour, threshold
   \item data layout: interleaved (\texttt{RGBRGB\ldots}) versus planar (\texttt{RR\ldots GG\ldots BB\ldots})
   \item \texttt{image.h}: reading and writing an RGB image
 \end{itemize}
@@ -19,16 +20,34 @@ CUDA Programming Guide:
 \begin{itemize}[nosep]
   \item 2.3.1.\ Basics of SIMT and 2.3.2.\ Thread Hierarchy (how threads are assigned to warps):\\
     \url{https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html#basics-of-simt}
-  \item 2.3.7.\ Kernel Launch and Occupancy:\\
-    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html#kernel-launch-and-occupancy}
   \item 5.1.\ Compute Capabilities: the limits per SM (threads, warps, blocks) for compute capability 7.5:\\
     \url{https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html}
+\end{itemize}
+
+CUDA C++ Best Practices Guide:
+\begin{itemize}[nosep]
+  \item 13.1.\ Branching and Divergence:\\
+    \url{https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#branching-and-divergence}
+  \item 13.2.\ Branch Predication:\\
+    \url{https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#branch-predication}
 \end{itemize}
 
 %=====================================================================
 \section{Warps}
 \label{sec:warps}
 
+\subsection{Why warps exist}
+Every instruction a processor executes first has to be fetched from memory, decoded, and scheduled: the processor decides when its operands are ready and which unit executes it. That control logic costs chip area and power. A CPU core spends a large part of its area on it, to make one thread fast (session 01). A GPU wants to run tens of thousands of threads, and cannot afford that logic for every thread.
+
+The solution is to let a group of threads share it. The threads of a warp execute the same instruction at the same time, so the instruction is fetched, decoded and scheduled once and then executed by 32 ALU lanes, each on the data of its own thread. The control cost is shared by 32 threads, and the area it saves is spent on ALUs.
+
+The idea comes from graphics. A pixel shader is one small program that runs for every pixel of the screen: the same instructions on different data. GPUs already processed pixels in groups. With the Tesla architecture (GeForce 8800, 2006) NVIDIA made this general-purpose and called it SIMT, \emph{single instruction, multiple threads}: you write the code for one thread, and the hardware runs it for 32 threads at a time. The 32 threads are called a warp, after weaving: the warp is the set of parallel threads stretched on a loom.
+
+Running threads in groups has a second advantage: when the 32 threads of a warp read 32 neighbouring addresses, the hardware combines these into a few large memory transactions (coalescing, Memory session).
+
+The price: the threads of a warp can only execute one instruction at a time. When they need different instructions, because of a branch, they have to wait for each other (Section~\ref{sec:divergence}).
+
+\subsection{What a warp is}
 A warp is a group of 32 threads of the same block that the hardware schedules and executes together: one instruction at a time, for all its threads (SIMT, session 01). The built-in variable \texttt{warpSize} holds the 32.
 
 The threads of a block are split into warps in the order of their index: threads 0--31 form warp 0, threads 32--63 warp 1, and so on. For a 2D or 3D block, the index that counts is the linear index \texttt{threadIdx.x + threadIdx.y * blockDim.x + threadIdx.z * blockDim.x * blockDim.y} (x counts fastest, see 02b): a block of $16 \times 16$ threads is split into 8 warps of 2 rows each.
@@ -79,6 +98,38 @@ So ``a warp needs 32 cores'' is a simplification. A warp does not own cores; it 
 \subsection{16\_warps.cu}
 \textbf{Problem definition:} Launch the same kernel with \texttt{<{}<{}<2, 64>{}>{}>} and with \texttt{<{}<{}<4, 33>{}>{}>}. The first thread of every warp prints its block, the number of its warp within the block, the threads in that warp, and how many of the 32 lanes are used. Compute the number of warps on the CPU with the formula above and compare.
 
+\paragraph{Short version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+__global__ void warps() {
+    int warp = threadIdx.x / warpSize;
+    int lane = threadIdx.x % warpSize;
+
+    int first = warp * warpSize;
+    int used = min(warpSize, (int)blockDim.x - first);
+
+    if (lane == 0)
+        printf("block %d warp %d: threads %2d..%2d, %2d of %d lanes used\n",
+               blockIdx.x, warp, first, first + used - 1, used, warpSize);
+}
+
+void launch(int blocks, int threads) {
+    int warps_per_block = (threads + 31) / 32;
+    int total = warps_per_block * blocks;
+    printf("<<<%d, %d>>>: %d threads, %d warps, %d lanes, %d idle\n",
+           blocks, threads, blocks * threads, total, total * 32, total * 32 - blocks * threads);
+
+    warps<<<blocks, threads>>>();
+    cudaDeviceSynchronize();
+}
+
+int main() {
+    launch(2, 64);
+    launch(4, 33);
+}
+\end{lstlisting}
+\paragraph{Long version.}
 \begin{lstlisting}[language=CUDA]
 #include <cstdio>
 
@@ -165,7 +216,7 @@ The launch decides how many warps exist, and every warp costs a warp place on an
 
 ``Requires 12\,288 cores'' should be read as: 384 warps $\times$ 32 lanes of issue work for 384 threads. The warps do not need all those cores at the same time; they take turns, which takes 32 times longer than necessary.
 
-On the RTX 2080 the numbers change, the lessons do not:
+On the RTX 2080 the numbers change, but the same principle applies:
 \begin{itemize}[nosep]
   \item Use a block size that is a multiple of 32, so no lanes are wasted (\texttt{<{}<{}<384, 1>{}>{}>} is the worst case).
   \item Use enough blocks to give every SM work: a single block uses 1 of the 46 SMs (2\,\% of the GPU), whatever its size.
@@ -192,34 +243,38 @@ Divergence only exists \emph{within} a warp. Different warps that take different
 \end{figure}
 
 The slide's example: even threads add, odd threads multiply. Every warp contains both, so every warp diverges.
-\begin{lstlisting}[language=CUDA]
-__global__ void addOrMultiply(int* a, int* b, int* c) {
-    int tid = blockIdx.x * blockDim.x + threadIdx.x;
+For paths this short, the compiler does not branch at all: it uses \emph{predication} (next subsection). This can be checked in the SASS, the machine code of the GPU, which session 01 showed with \texttt{cuobjdump -sass} (Section~\ref{sec:compile}). Compiled for an RTX 2080 (\texttt{nvcc -arch=sm\_75 -cubin}, then \texttt{cuobjdump -sass}), \texttt{addOrMultiply} contains no jump instruction. Every thread loads \texttt{a[tid]} and \texttt{b[tid]}, computes $a \cdot b$, and then executes an addition that only takes effect in the even threads, overwriting the product with $a + b$. Then every thread stores its result. All 32 threads of a warp execute every instruction; nothing waits.
 
-    if (tid % 2 == 0) {     // If tid is even, add elements
-        c[tid] = a[tid] + b[tid];
-    } else {                // If tid is odd, multiply elements
-        c[tid] = a[tid] * b[tid];
-    }
-}
-\end{lstlisting}
-For paths this short, the compiler usually does not branch at all. It computes both results and keeps one, with \emph{predication}: an instruction with a condition in front of it (\texttt{@P0}) only has an effect for the threads where the condition holds. The SASS for compute capability 7.5 (\texttt{nvcc -arch=sm\_75 -cubin}, then \texttt{cuobjdump -sass}, shortened) has no branch:
-\begin{lstlisting}[language={},numbers=none]
-LDG.E.SYS R2, [R2] ;                    load a[tid]
-LDG.E.SYS R5, [R4] ;                    load b[tid]
-LOP3.LUT R0, R6, 0x1, RZ, 0xc0, !PT ;   R0 = tid & 1
-ISETP.NE.U32.AND P0, PT, R0, 0x1, PT ;  P0 = (tid is even)
-IMAD R9, R2, R5, RZ ;                   R9 = a * b         (all threads)
-@P0 IADD3 R9, R2, R5, RZ ;              R9 = a + b         (only where P0)
-STG.E.SYS [R6], R9 ;                    store c[tid]
-\end{lstlisting}
-Divergence costs time when the paths are long: loops, function calls, many instructions. Then the compiler emits a real branch (\texttt{@P0 BRA}) and the warp runs both paths.
+Divergence costs time when the paths are long: loops, function calls, many instructions. Then the compiler emits a real branch (a jump instruction), and a warp whose threads disagree runs both paths, one after the other.
+
+\subsection{Branching versus predication}
+\label{sec:predication}
+There are two ways to execute an \texttt{if} on a GPU.
+
+\textbf{Branching.} The condition is computed, and the warp jumps to the code of the path that is taken. If all 32 threads agree, the warp only executes that path. If they disagree, the warp executes the first path with the other threads switched off, then the second path with the first threads switched off, and then the threads continue together again (they \emph{reconverge}).
+
+\textbf{Predication.} There is no jump. The condition is stored per thread in a \emph{predicate}: a 1-bit register, true or false, one per thread. The instructions of both paths are executed by all threads, but every instruction is marked with a predicate, and only the threads for which it is true write a result. The others execute the instruction without effect.
+
+\begin{center}
+\begin{tabular}{@{}lp{0.37\linewidth}p{0.37\linewidth}@{}}
+ & \textbf{Branching} & \textbf{Predication}\\\hline
+Jump & yes & no\\
+Threads disagree & both paths, one after the other & both paths, always\\
+All threads agree & only the taken path & still both paths\\
+Divergence & possible & impossible: there is no branch\\
+Good for & long paths & short paths (a few instructions)\\
+\end{tabular}
+\end{center}
+
+The compiler chooses. It replaces a branch by predicated instructions only when the paths are short, below a threshold of instructions; for longer paths it keeps the branch. You do not write predication yourself: you write an \texttt{if}, and the compiler decides. That is why short branches, like those in \texttt{addOrMultiply}, cost almost nothing, and divergence only becomes visible with long paths (17\_divergence).
+
+\textbf{Predication is not prediction.} CPUs use \emph{branch prediction}: the CPU guesses which way an \texttt{if} will go and starts executing that path before the condition is known; a wrong guess costs tens of cycles to undo. GPUs do not predict branches. They hide the waiting by switching to another warp (session 01), and avoid short branches with predication.
 
 Ways to avoid or reduce it:
 \begin{itemize}[nosep]
   \item Make the condition the same for all threads of a warp: branch on \texttt{threadIdx.x / 32} instead of \texttt{threadIdx.x}.
-  \item Reorder the data so that elements that take the same path are next to each other, and therefore in the same warp (the planar layout of the submission).
-  \item Keep the code in the branches short, so the compiler can use predication.
+  \item Reorder the data so that elements that take the same path are next to each other, and therefore in the same warp.
+  \item Keep the code in the branches short, so the compiler can use predication instead of a branch (Section~\ref{sec:predication}).
 \end{itemize}
 
 \subsection{17\_divergence.cu}
@@ -331,7 +386,7 @@ with \texttt{abs\_tid} the global index of the thread and \texttt{grid\_size = g
 \caption{Striding: 4 threads process 10 elements in 3 iterations.}
 \end{figure}
 
-Why step by the grid size, and not give every thread its own block of consecutive elements? In every iteration, neighbouring threads then access neighbouring elements, so a warp reads 32 consecutive elements at once. That is the fastest way to access memory (Memory session). With consecutive blocks per thread, the 32 threads of a warp would access 32 elements far apart.
+Why step by the grid size, and not give every thread its own block of consecutive elements? In every iteration, neighbouring threads then access neighbouring elements, so a warp reads 32 consecutive elements at once. That is the fastest way to access memory. With consecutive blocks per thread, the 32 threads of a warp would access 32 elements far apart.
 
 Advantages: any grid size works for any input size, so the grid can be chosen for the GPU (for example a multiple of the number of SMs) instead of for the data, and the input can be larger than the number of threads a launch can have.
 
@@ -399,7 +454,17 @@ The slide's example: one block of 256 threads, an input of 260 elements, with st
 
 \textbf{Is there thread divergence?} Yes. Threads 0--3 handle 2 elements (0 and 256, \ldots, 3 and 259); threads 4--255 handle 1. In warp 0, threads 0--3 run a second iteration of the loop while threads 4--31 have left it and wait: the warp runs that iteration for 4 useful lanes out of 32. With an input that is a multiple of 32, for example 288 elements, all 32 threads of warp 0 run 2 iterations and all other warps 1: no warp diverges. Warp 0 still works longer than the others; that is load imbalance, not divergence.
 
-\textbf{How many cores are used?} One block runs on one SM. On the RTX 2080 that is 64 of the 2944 FP32 cores, 1 of the 46 SMs. (On the GT 740 of the slide: 192 of 384 cores.) For 260 elements, a better launch is the usual one: \texttt{(260 + 255) / 256} blocks of 256, or for a larger input a grid-stride loop with a grid that gives every SM work.
+\textbf{How many cores are used?} One block runs on one SM. Here the two GPUs differ a lot:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+ & \textbf{GT 740 (slide)} & \textbf{RTX 2080}\\\hline
+SMs $\times$ cores per SM & $2 \times 192 = 384$ & $46 \times 64 = 2944$\\
+Warp size & 32 & 32\\
+Divergence in warp 0 (260 elements) & yes & yes\\
+Cores used by one block & 192 (50\,\%) & 64 (2\,\%)\\
+\end{tabular}
+\end{center}
+The divergence answer only depends on the warp size, which is 32 on every NVIDIA GPU, so it is the same on both. The share of the GPU that one block uses depends on the number of SMs: on a small GPU one block is already half of it, on a large GPU almost nothing. For 260 elements, a better launch is the usual one: \texttt{(260 + 255) / 256} blocks of 256, or for a larger input a grid-stride loop with a grid that gives every SM work.
 
 \subsection{19\_stride\_warps.cu}
 \textbf{Problem definition:} One block of 256 threads processes 260 elements, and then 288 elements, with striding. Every thread stores how many iterations it ran. On the CPU, print for every warp the smallest and the largest number of iterations of its threads, and whether the warp diverges.
@@ -465,29 +530,75 @@ int main() {
 \end{lstlisting}
 
 %=====================================================================
-\section{Submission: image inversion}
+\section{Submission: point operations on an image}
 \label{sec:submission3}
+
+The exercise applies a \emph{point operation} to an image: every output value depends only on the input value at the same position, so every element (or pixel) can be processed by its own thread, independently of the others. Choose one of the three operations below for part 1, and use an image of your own. Part 2 is the same for everyone. Steps 1--3 work with any image; steps 4 and 5 and part 2 state the image size to use.
+
+\subsection{The operations}
+Values are 8-bit: $x \in [0, 255]$.
+
+\textbf{Tip:} false colour and threshold work on a grey value $g$ per pixel. For a grayscale image the three components of a pixel are equal, so $g$ is simply the R value. For a colour image, take the \emph{luminance}, the perceived brightness of the pixel:
+\[
+  g = 0.299\,R + 0.587\,G + 0.114\,B .
+\]
+The weights follow the sensitivity of the eye: green looks brightest, blue darkest. (These are the weights of the ITU-R BT.601 standard; the HDTV standard BT.709 uses $0.2126$, $0.7152$, $0.0722$.) In code, use the integer version \texttt{g = (77 * R + 150 * G + 29 * B) >{}> 8} (the same weights, times 256): integer arithmetic gives exactly the same result on the CPU and on the GPU, while floating point can differ by 1 through rounding.
+
+\textbf{Colour inversion (negative).} Every colour component (R, G and B) of every pixel is replaced by $x' = 255 - x$: dark becomes light and every colour becomes its complement, as in a photographic negative. One thread per element.
+
+\textbf{False colour.} A grayscale image is turned into a colour image by mapping each grey value $g$ to a colour, so that differences in intensity become differences in colour. The eye distinguishes far more colours than shades of grey, so details that are hard to see in grayscale stand out; astronomy, thermal cameras and medical imaging use this all the time. A simple map from blue (dark) via green to red (bright):
+\[
+  (R, G, B) = \left\{\begin{array}{ll}
+    (0,\; 2g,\; 255 - 2g) & g < 128\\
+    (2g - 256,\; 511 - 2g,\; 0) & g \geq 128
+  \end{array}\right.
+\]
+One thread per \emph{pixel}: it reads one grey value and writes three colour components.
+
+\textbf{Threshold.} Every pixel whose grey value $g$ is above a threshold $t$ becomes white, every other pixel black: $(R, G, B) = (255, 255, 255)$ if $g > t$, otherwise $(0, 0, 0)$. The result separates an object from its background (segmentation), for example to measure which fraction of an image an object covers. One thread per \emph{pixel}: it computes one grey value and writes three colour components.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-22.pdf}
-\caption{Goal of the exercise.}
+\begin{tabular}{@{}cccc@{}}
+\includegraphics[width=0.23\linewidth]{figures/session_3_figures/ida_gray.png} &
+\includegraphics[width=0.23\linewidth]{figures/session_3_figures/ida_inverted.png} &
+\includegraphics[width=0.23\linewidth]{figures/session_3_figures/ida_falsecolour_nasa.png} &
+\includegraphics[width=0.23\linewidth]{figures/session_3_figures/ida_threshold.png}\\
+\small input & \small inversion & \small false colour & \small threshold, $t = 100$\\
+\end{tabular}
+\caption{The three operations applied to asteroid Ida, photographed by NASA's Galileo spacecraft. Input and false-colour version: NASA StarChild, \url{https://starchild.gsfc.nasa.gov/docs/StarChild/questions/question20.html}. NASA used a different colour map than the one above.}
 \end{figure}
 
-\textbf{Part 1, warps.} Implement a kernel that inverts an RGB image: $x = 255 - x$ for every colour component (R, G and B) of every pixel, $x \in [0, 255]$. Assess how the number of threads (full and partial warps) influences the computation time.
+\subsection{Part 1: warps}
+Implement your operation and assess how the number of threads (full and partial warps) influences the computation time.
+\begin{enumerate}[nosep]
+  \item CPU: apply the operation with a loop and write the result. This is your reference. Time the loop with \texttt{std::chrono} (average of 10 runs).
+  \item GPU: a kernel with one thread per element (inversion) or per pixel (false colour, threshold), with ceil division and bounds check (session 01). Count the values that differ from the CPU result, and look at the image.
+  \item Add striding to the kernel (Section~\ref{sec:striding}). Check that the whole image is processed when there are fewer threads than elements (or pixels), for example 1 thread for every 16. If striding is difficult, start with 18\_stride.
+  \item Timing with one block: time the kernel with 1 block of $T$ threads, for $T = 1, 2, \ldots, 1024$. Use a small image for this task, $640 \times 480$ pixels (\texttt{convert photo.jpg -resize 640x480 small.ppm}): with few threads, one thread processes a large part of the image, and with a large image a single run takes seconds. Plot the time against $T$, and also $T \cdot \mathrm{time}$ against $T$ (the time summed over all threads, which shows steps that the first plot hides). Does anything change just above a multiple of 32? Why, or why not?
+  \item Timing with many blocks: time the kernel (with striding) with 256 threads per block and $1, 2, \ldots, 2 \times$ (number of SMs) blocks. Use a large image for this task, about $3840 \times 2160$ pixels (\texttt{convert photo.jpg -resize 3840x2160 large.ppm}). Plot the time against the number of blocks. Does the time stop decreasing, and at which number of blocks? Compare with the number of SMs of your GPU (00\_query) and with the number of blocks of 256 threads that can be resident on one SM (Section~\ref{sec:warps}).
+\end{enumerate}
 
-\textbf{Part 2, thread divergence.} Change the kernel so that the R component is computed differently: if $100 < x < 200$, then $x = (x \bmod 25) \cdot 10$; otherwise $x = 255 - x$ as before. G and B are inverted as in part 1. Assess how thread divergence influences the computation time.
+\subsection{Part 2: thread divergence}
+Start from an inversion kernel, whatever operation you chose in part 1, and use a large colour image (about $3840 \times 2160$ pixels, as in step 5). Change the kernel so that the R component is computed differently: if $100 < x < 200$, then $x' = (x \bmod 25) \cdot 10$; otherwise $x' = 255 - x$ as before. G and B are inverted as in part 1. Assess how thread divergence influences the computation time.
+\begin{enumerate}[nosep]
+  \setcounter{enumi}{5}
+  \item CPU and GPU: the kernel with the R formula, on the interleaved image. Check the result against a CPU version, and check that the image is indeed different from plain inversion.
+  \item Planar: rearrange the image into the planar layout (Section~\ref{sec:layout}; on the CPU, or with a kernel), and write the same kernel for the planar layout. In the planar kernel, recognise an R element with \texttt{i < W * H}, not with \texttt{i / (W * H)}: a division by a variable is slow on a GPU and would distort the timing. Rearrange the result back to interleaved before writing it.
+  \item Timing: time plain inversion and the R formula, each on the interleaved and on the planar layout, with the same launch: one thread per element, no striding, ceil division and bounds check, 256 threads per block. Only the kernel is timed, not the rearranging.
+\end{enumerate}
 
 \subsection{Data layout}
+\label{sec:layout}
 In memory an RGB image is one array of $W \cdot H \cdot 3$ bytes. Two common layouts:
 \begin{itemize}[nosep]
   \item \textbf{Interleaved} (\texttt{RGBRGB\ldots RGB}): the three values of a pixel are next to each other. Pixel $(x, y)$, channel $c$ (0 = R, 1 = G, 2 = B) is at index \texttt{3 * (y * W + x) + c}; element $i$ belongs to channel \texttt{i \% 3}. This is how PPM files (and most image formats) store pixels.
-  \item \textbf{Planar} (\texttt{RR\ldots R GG\ldots G BB\ldots B}): first all R values, then all G, then all B. Channel $c$ of pixel $p$ is at index \texttt{c * W * H + p}; element $i$ belongs to channel \texttt{i / (W * H)}.
+  \item \textbf{Planar} (\texttt{RR\ldots R GG\ldots G BB\ldots B}): first all R values, then all G, then all B. Channel $c$ of pixel $p$ is at index \texttt{c * W * H + p}; element $i$ belongs to channel \texttt{i / (W * H)}, so the R values are the elements with \texttt{i < W * H}.
 \end{itemize}
 With one thread per element, the channel decides the path in part 2. Interleaved: every warp holds R, G and B elements, so every warp contains threads of both paths. Planar: a warp holds elements of one channel only, except the one or two warps at the border between two channels. (Within the R channel, the data still decides the path: pixels inside and outside $(100, 200)$ can sit in the same warp.)
 
 \subsection{image.h}
-\texttt{image.h} reads and writes binary PPM images (P6): a short text header (\texttt{P6}, width, height, 255) followed by 3 bytes per pixel, interleaved, row after row. The pixels are returned in managed memory, so they can be used directly in kernels. PPM files open in a normal image viewer. Convert any photo to PPM with ImageMagick (\texttt{sudo apt install imagemagick}): \texttt{convert photo.jpg photo.ppm} (ImageMagick 7: \texttt{magick photo.jpg photo.ppm}). Use a large photo for the timing, for example $3840 \times 2160$ pixels (resize with \texttt{convert photo.jpg -resize 3840x2160! photo.ppm}).
+\texttt{image.h} reads and writes binary PPM images (P6): a short text header (\texttt{P6}, width, height, 255) followed by 3 bytes per pixel, interleaved, row after row. The pixels are returned in managed memory, so they can be used directly in kernels. PPM files open in a normal image viewer. Convert your own image to PPM, and the result back, with ImageMagick (\url{https://imagemagick.org}; \texttt{sudo apt install imagemagick}): \texttt{convert photo.jpg photo.ppm} and \texttt{convert out.ppm out.png} (ImageMagick 7: \texttt{magick} instead of \texttt{convert}). The image size to use for each timing task is given with the task.
 
 \begin{lstlisting}[language=CUDA]
 // image.h: read and write an 8-bit RGB image in binary PPM format (P6).
@@ -566,7 +677,7 @@ inline void write_ppm(const char* path, const unsigned char* img, int w, int h) 
 
 \subsection{How to use image.h}
 \begin{enumerate}[nosep]
-  \item Put \texttt{image.h} and your photo (as \texttt{photo.ppm}) in the same folder as your \texttt{.cu} file.
+  \item Put \texttt{image.h} and your image (for example \texttt{photo.ppm}) in the same folder as your \texttt{.cu} file.
   \item Include \texttt{image.h} and use it as below. Use a separate input and output array, as in the flip of session 01: then repeated timed runs all start from the same input.
   \item Compile and run: \texttt{nvcc -o invert invert.cu}, then \texttt{./invert}. Open \texttt{out.ppm} in an image viewer.
 \end{enumerate}
@@ -594,8 +705,7 @@ int main() {
 }
 \end{lstlisting}
 
-\subsection{Tasks}
-The pointers from the slides (not obligatory) are worked out in the tasks below.
+The pointers from the slides (not obligatory) are covered by the tasks of part 1 and part 2:
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_3_figures/slide-23.pdf}
@@ -612,47 +722,33 @@ The pointers from the slides (not obligatory) are worked out in the tasks below.
 \caption{Some pointers (3/3).}
 \end{figure}
 
-Part 1, warps:
-\begin{enumerate}[nosep]
-  \item CPU: invert the image with a loop over all $W \cdot H \cdot 3$ elements and write it. This is your reference.
-  \item GPU: an inversion kernel with one thread per element (ceil division and bounds check, session 01). Count the elements that differ from the CPU result, and look at the image.
-  \item Add striding to the kernel (Section~\ref{sec:striding}). Check that the whole image is inverted when there are fewer threads than elements, for example 1 thread for every 16 elements. If striding is difficult, start with 18\_stride.
-  \item Timing with one block: time the kernel with 1 block of $T$ threads, for $T = 1, 2, \ldots, 1024$. Plot the time against $T$. What happens just above a multiple of 32?
-  \item Timing with many blocks: time the kernel with 256 threads per block and $1, 2, \ldots, 2 \times$ (number of SMs) blocks. Plot the time against the number of blocks. When does the time stop decreasing? Compare with the number of SMs of your GPU (00\_query).
-\end{enumerate}
-Part 2, thread divergence:
-\begin{enumerate}[nosep]
-  \setcounter{enumi}{5}
-  \item CPU and GPU: a second kernel with the R formula, on the interleaved image. Check the result against a CPU version, and check that the image is indeed different from part 1.
-  \item Planar: rearrange the image into the planar layout (on the CPU, or with a kernel), and write a kernel for the planar layout. Rearrange the result back to interleaved before writing it.
-  \item Timing: time the part 1 and the part 2 kernel on the interleaved and on the planar layout, with the same launch (one thread per element, 256 threads per block). Only the kernel is timed, not the rearranging.
-\end{enumerate}
-
-Timing rules:
+\subsection{Timing rules}
 \begin{itemize}[nosep]
   \item GPU: CUDA events around the kernel launch only. No allocation, no copies and no file reading or writing between the events.
   \item Do one warm-up launch before timing (as in session 02, 09).
   \item No CPU access to \texttt{in} or \texttt{out} between the warm-up and the end of the timed runs: a CPU access moves the managed memory back to the CPU.
   \item Report the average of 10 runs: the time varies, for example because the operating system interrupts.
-  \item CPU: \texttt{std::chrono} around the loop only.
+  \item CPU: \texttt{std::chrono} around the loop only, average of 10 runs.
 \end{itemize}
 
 \subsection{Questions}
+\label{sec:questions3}
 \begin{itemize}[nosep]
-  \item How many warps does your kernel launch for $T = 32$, $T = 33$ and $T = 64$ threads? How does that show in the time?
-  \item With one block, how much of the GPU is used? How many blocks did you need before the time stopped decreasing, and why that number?
-  \item With 1 thread for every 16 elements, is the image still correct? How does the time compare with 1 thread per element?
+  \item How many warps does your kernel launch for $T = 32$, $T = 33$ and $T = 64$ threads? Does that show in the time? Explain why, or why not.
+  \item With one block, how much of the GPU is used? Did the time stop decreasing with more blocks, and at which number? Relate that number to the number of SMs and to the limits per SM.
+  \item False colour and threshold only: your kernel uses one thread per pixel and writes 3 values. How does that change the number of threads and the work per thread compared with inversion?
   \item In the interleaved layout, which threads of a warp take which path in the part 2 kernel? And in the planar layout?
-  \item Did divergence change the time? If the difference is small, explain why. (Hints: how long are the two paths, and does the compiler branch at all? Is this kernel limited by computation or by memory access?)
+  \item Did divergence change the time? If the difference is small, explain why. (Hints: how long are the two paths, and does the compiler branch at all (Section~\ref{sec:predication})? Is this kernel limited by computation or by memory access?)
 \end{itemize}
 
 \subsection{Report}
-Hand in a one-page report with:
+Hand in a report of at most two pages, together with your \texttt{.cu} files. The report contains:
 \begin{itemize}[nosep]
-  \item the original image, the inverted image (part 1) and the part 2 image, side by side;
+  \item the input image, the result of your part 1 operation and the part 2 image, side by side;
   \item the correctness check for every GPU version;
-  \item the two timing plots of part 1 and the timing table of part 2;
-  \item the answers to the questions.
+  \item the CPU time of step 1 next to the best GPU time of part 1;
+  \item the timing plots of part 1 and the timing table of part 2;
+  \item the answers to the questions of Section~\ref{sec:questions3}.
 \end{itemize}
 
 %=====================================================================
@@ -661,6 +757,7 @@ Hand in a one-page report with:
 
 \begin{description}[nosep]
   \item[Divergence] Threads of the same warp take different paths through the code. The warp runs the paths one after the other, with the threads of the other path idle.
+  \item[False colour] Mapping grey values to colours, so that differences in intensity become differences in colour.
   \item[Grid size] The total number of threads in the grid, \texttt{gridDim.x * blockDim.x}: the step of a striding loop.
   \item[Interleaved layout] The values of one item are stored next to each other: \texttt{RGBRGB\ldots}.
   \item[Lane] The position of a thread within its warp, 0--31.
@@ -668,10 +765,15 @@ Hand in a one-page report with:
   \item[Partial warp] The last warp of a block whose size is not a multiple of 32: some of its lanes are unused.
   \item[Planar layout] All values of one kind are stored together: \texttt{RR\ldots GG\ldots BB\ldots}.
   \item[PPM] A simple image file format: a short text header followed by 3 bytes (R, G, B) per pixel.
-  \item[Predication] Instead of branching, the compiler executes instructions with a condition (\texttt{@P0}): they only have an effect for the threads where the condition holds.
+  \item[Branch prediction] A CPU technique: guess the direction of a branch and start executing that path before the condition is known. Not used by GPUs; not the same as predication.
+  \item[Point operation] An image operation where every output value depends only on the input value at the same position (inversion, false colour, threshold, brightness, contrast).
+  \item[Threshold] Every pixel whose grey value is above a limit $t$ becomes white, every other pixel black.
+  \item[Predicate] A 1-bit register per thread, true or false, that decides whether a predicated instruction has an effect in that thread.
+  \item[Predication] Instead of branching, the compiler marks the instructions of both paths with a predicate: all threads execute them, but only the threads whose predicate is true write a result. Used for short paths.
   \item[Processing block] One of the 4 parts of a Turing SM, with its own cores and warp scheduler.
   \item[Resident] A block or warp that has been assigned to an SM and has its registers there; it can be scheduled.
-  \item[SASS] The machine code of the GPU (\texttt{cuobjdump -sass}).
+  \item[Reconverge] The threads of a diverged warp continue together again after the branch.
+  \item[SASS] The machine code of the GPU (\texttt{cuobjdump -sass}, session 01).
   \item[Striding] A thread processes several elements, \texttt{grid\_size} apart, in a loop (grid-stride loop).
   \item[Sub-group, wavefront] OpenCL/SYCL and AMD names for a warp.
   \item[Warp] 32 threads of a block that are scheduled and execute together.

@@ -107,21 +107,29 @@
 \contentsline {part}{Session 03}{59}{section*.43}%
 \contentsline {section}{\numberline {20}Reading}{59}{section.20}%
 \contentsline {section}{\numberline {21}Warps}{59}{section.21}%
-\contentsline {subsection}{\numberline {21.1}Warps on an RTX 2080}{60}{subsection.21.1}%
-\contentsline {subsection}{\numberline {21.2}16\_warps.cu}{61}{subsection.21.2}%
-\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{62}{section.22}%
-\contentsline {section}{\numberline {23}Thread divergence}{63}{section.23}%
-\contentsline {subsection}{\numberline {23.1}17\_divergence.cu}{64}{subsection.23.1}%
-\contentsline {section}{\numberline {24}Striding}{65}{section.24}%
-\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{66}{subsection.24.1}%
-\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{67}{section.25}%
-\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{67}{subsection.25.1}%
-\contentsline {section}{\numberline {26}Submission: image inversion}{69}{section.26}%
-\contentsline {subsection}{\numberline {26.1}Data layout}{69}{subsection.26.1}%
-\contentsline {subsection}{\numberline {26.2}image.h}{69}{subsection.26.2}%
-\contentsline {subsection}{\numberline {26.3}How to use image.h}{71}{subsection.26.3}%
-\contentsline {subsection}{\numberline {26.4}Tasks}{71}{subsection.26.4}%
-\contentsline {subsection}{\numberline {26.5}Questions}{73}{subsection.26.5}%
-\contentsline {subsection}{\numberline {26.6}Report}{73}{subsection.26.6}%
-\contentsline {section}{\numberline {27}Lexicon}{73}{section.27}%
-\contentsline {part}{Cheat sheet}{75}{section*.45}%
+\contentsline {subsection}{\numberline {21.1}Why warps exist}{59}{subsection.21.1}%
+\contentsline {subsection}{\numberline {21.2}What a warp is}{60}{subsection.21.2}%
+\contentsline {subsection}{\numberline {21.3}Warps on an RTX 2080}{61}{subsection.21.3}%
+\contentsline {subsection}{\numberline {21.4}16\_warps.cu}{61}{subsection.21.4}%
+\contentsline {paragraph}{Short version.}{61}{lstlisting.-63}%
+\contentsline {paragraph}{Long version.}{62}{lstlisting.-64}%
+\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{63}{section.22}%
+\contentsline {section}{\numberline {23}Thread divergence}{64}{section.23}%
+\contentsline {subsection}{\numberline {23.1}Branching versus predication}{65}{subsection.23.1}%
+\contentsline {subsection}{\numberline {23.2}17\_divergence.cu}{65}{subsection.23.2}%
+\contentsline {section}{\numberline {24}Striding}{67}{section.24}%
+\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{67}{subsection.24.1}%
+\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{68}{section.25}%
+\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{69}{subsection.25.1}%
+\contentsline {section}{\numberline {26}Submission: point operations on an image}{70}{section.26}%
+\contentsline {subsection}{\numberline {26.1}The operations}{70}{subsection.26.1}%
+\contentsline {subsection}{\numberline {26.2}Part 1: warps}{71}{subsection.26.2}%
+\contentsline {subsection}{\numberline {26.3}Part 2: thread divergence}{71}{subsection.26.3}%
+\contentsline {subsection}{\numberline {26.4}Data layout}{72}{subsection.26.4}%
+\contentsline {subsection}{\numberline {26.5}image.h}{72}{subsection.26.5}%
+\contentsline {subsection}{\numberline {26.6}How to use image.h}{73}{subsection.26.6}%
+\contentsline {subsection}{\numberline {26.7}Timing rules}{75}{subsection.26.7}%
+\contentsline {subsection}{\numberline {26.8}Questions}{75}{subsection.26.8}%
+\contentsline {subsection}{\numberline {26.9}Report}{75}{subsection.26.9}%
+\contentsline {section}{\numberline {27}Lexicon}{76}{section.27}%
+\contentsline {part}{Cheat sheet}{77}{section*.47}%

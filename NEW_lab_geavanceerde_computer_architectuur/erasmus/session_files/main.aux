@@ -161,37 +161,48 @@
 \@writefile{toc}{\contentsline {section}{\numberline {20}Reading}{59}{section.20}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {21}Warps}{59}{section.21}\protected@file@percent }
 \newlabel{sec:warps}{{21}{59}{Warps}{section.21}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {21.1}Why warps exist}{59}{subsection.21.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {21.2}What a warp is}{60}{subsection.21.2}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {17}{\ignorespaces A warp.}}{60}{figure.17}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces Threads are grouped into warps and mapped to cores.}}{60}{figure.18}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {21.1}Warps on an RTX 2080}{60}{subsection.21.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {21.2}16\_warps.cu}{61}{subsection.21.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{62}{section.22}\protected@file@percent }
-\newlabel{sec:overprovision}{{22}{62}{Over-provisioning: more warps than needed}{section.22}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {19}{\ignorespaces ``Warping'' can over-provision GPU resources.}}{62}{figure.19}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {23}Thread divergence}{63}{section.23}\protected@file@percent }
-\newlabel{sec:divergence}{{23}{63}{Thread divergence}{section.23}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {20}{\ignorespaces Thread divergence within a warp.}}{63}{figure.20}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {23.1}17\_divergence.cu}{64}{subsection.23.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {24}Striding}{65}{section.24}\protected@file@percent }
-\newlabel{sec:striding}{{24}{65}{Striding}{section.24}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {21}{\ignorespaces Striding: 4 threads process 10 elements in 3 iterations.}}{66}{figure.21}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{66}{subsection.24.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{67}{section.25}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {22}{\ignorespaces Striding, divergence, and warps on an example.}}{67}{figure.22}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{67}{subsection.25.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {26}Submission: image inversion}{69}{section.26}\protected@file@percent }
-\newlabel{sec:submission3}{{26}{69}{Submission: image inversion}{section.26}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {23}{\ignorespaces Goal of the exercise.}}{69}{figure.23}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {26.1}Data layout}{69}{subsection.26.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {26.2}image.h}{69}{subsection.26.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {26.3}How to use image.h}{71}{subsection.26.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {26.4}Tasks}{71}{subsection.26.4}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {24}{\ignorespaces Some pointers (1/3).}}{71}{figure.24}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {25}{\ignorespaces Some pointers (2/3).}}{72}{figure.25}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {26}{\ignorespaces Some pointers (3/3).}}{72}{figure.26}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {26.5}Questions}{73}{subsection.26.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {26.6}Report}{73}{subsection.26.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {27}Lexicon}{73}{section.27}\protected@file@percent }
-\newlabel{sec:lexicon3}{{27}{73}{Lexicon}{section.27}{}}
-\@writefile{toc}{\contentsline {part}{Cheat sheet}{75}{section*.45}\protected@file@percent }
-\gdef \@abspage@last{75}
+\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces Threads are grouped into warps and mapped to cores.}}{61}{figure.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {21.3}Warps on an RTX 2080}{61}{subsection.21.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {21.4}16\_warps.cu}{61}{subsection.21.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Short version.}{61}{lstlisting.-63}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long version.}{62}{lstlisting.-64}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{63}{section.22}\protected@file@percent }
+\newlabel{sec:overprovision}{{22}{63}{Over-provisioning: more warps than needed}{section.22}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {19}{\ignorespaces ``Warping'' can over-provision GPU resources.}}{63}{figure.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {23}Thread divergence}{64}{section.23}\protected@file@percent }
+\newlabel{sec:divergence}{{23}{64}{Thread divergence}{section.23}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {20}{\ignorespaces Thread divergence within a warp.}}{64}{figure.20}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {23.1}Branching versus predication}{65}{subsection.23.1}\protected@file@percent }
+\newlabel{sec:predication}{{23.1}{65}{Branching versus predication}{subsection.23.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {23.2}17\_divergence.cu}{65}{subsection.23.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {24}Striding}{67}{section.24}\protected@file@percent }
+\newlabel{sec:striding}{{24}{67}{Striding}{section.24}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {21}{\ignorespaces Striding: 4 threads process 10 elements in 3 iterations.}}{67}{figure.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{67}{subsection.24.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{68}{section.25}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {22}{\ignorespaces Striding, divergence, and warps on an example.}}{68}{figure.22}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{69}{subsection.25.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {26}Submission: point operations on an image}{70}{section.26}\protected@file@percent }
+\newlabel{sec:submission3}{{26}{70}{Submission: point operations on an image}{section.26}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.1}The operations}{70}{subsection.26.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {23}{\ignorespaces The three operations applied to asteroid Ida, photographed by NASA's Galileo spacecraft. Input and false-colour version: NASA StarChild, \url  {https://starchild.gsfc.nasa.gov/docs/StarChild/questions/question20.html}. NASA used a different colour map than the one above.}}{71}{figure.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.2}Part 1: warps}{71}{subsection.26.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.3}Part 2: thread divergence}{71}{subsection.26.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.4}Data layout}{72}{subsection.26.4}\protected@file@percent }
+\newlabel{sec:layout}{{26.4}{72}{Data layout}{subsection.26.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.5}image.h}{72}{subsection.26.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.6}How to use image.h}{73}{subsection.26.6}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {24}{\ignorespaces Some pointers (1/3).}}{74}{figure.24}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {25}{\ignorespaces Some pointers (2/3).}}{74}{figure.25}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {26}{\ignorespaces Some pointers (3/3).}}{75}{figure.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.7}Timing rules}{75}{subsection.26.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.8}Questions}{75}{subsection.26.8}\protected@file@percent }
+\newlabel{sec:questions3}{{26.8}{75}{Questions}{subsection.26.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {26.9}Report}{75}{subsection.26.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {27}Lexicon}{76}{section.27}\protected@file@percent }
+\newlabel{sec:lexicon3}{{27}{76}{Lexicon}{section.27}{}}
+\@writefile{toc}{\contentsline {part}{Cheat sheet}{77}{section*.47}\protected@file@percent }
+\gdef \@abspage@last{77}
