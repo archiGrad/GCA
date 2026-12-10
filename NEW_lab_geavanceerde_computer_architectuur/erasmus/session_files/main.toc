@@ -1,135 +1,178 @@
-\contentsline {section}{\numberline {1}Introduction}{5}{section.1}%
-\contentsline {subsection}{\numberline {1.1}Goals, learning outcomes, and expectations}{5}{subsection.1.1}%
-\contentsline {subsection}{\numberline {1.2}Lab sessions}{5}{subsection.1.2}%
-\contentsline {subsection}{\numberline {1.3}Responsibilities and evaluation}{5}{subsection.1.3}%
-\contentsline {section}{\numberline {2}Project}{6}{section.2}%
-\contentsline {subsection}{\numberline {2.1}Goal and organization}{6}{subsection.2.1}%
-\contentsline {subsection}{\numberline {2.2}Implementation}{6}{subsection.2.2}%
-\contentsline {subsection}{\numberline {2.3}Some topic examples}{6}{subsection.2.3}%
-\contentsline {subsection}{\numberline {2.4}Grading -- guidelines based on thesis evaluation matrix}{6}{subsection.2.4}%
-\contentsline {subsection}{\numberline {2.5}Important dates}{7}{subsection.2.5}%
-\contentsline {section}{\numberline {3}Where to run?}{7}{section.3}%
-\contentsline {subsection}{\numberline {3.1}On the lab PCs (no GPU of your own)}{7}{subsection.3.1}%
-\contentsline {subsection}{\numberline {3.2}On your own laptop: Windows with WSL}{7}{subsection.3.2}%
-\contentsline {subsection}{\numberline {3.3}On your own laptop: Linux (Ubuntu 24.04)}{8}{subsection.3.3}%
-\contentsline {part}{Session 01}{9}{section*.2}%
-\contentsline {section}{\numberline {4}Reading}{9}{section.4}%
-\contentsline {section}{\numberline {5}GPUs and CUDA}{9}{section.5}%
-\contentsline {subsection}{\numberline {5.1}CPU versus GPU}{9}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Example: parallel processing for ray tracing}{11}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}CUDA, an API for programming NVIDIA GPUs}{12}{subsection.5.3}%
-\contentsline {paragraph}{Compute capability.}{12}{section*.4}%
-\contentsline {paragraph}{About the figure.}{12}{section*.5}%
-\contentsline {paragraph}{Alternatives.}{13}{section*.6}%
-\contentsline {paragraph}{Exercise.}{13}{section*.7}%
-\contentsline {section}{\numberline {6}Structure of a CUDA program}{13}{section.6}%
-\contentsline {section}{\numberline {7}Examples: ``hello'' to array flip}{13}{section.7}%
-\contentsline {subsection}{\numberline {7.1}00\_query.cu}{14}{subsection.7.1}%
-\contentsline {subsection}{\numberline {7.2}Compile and run}{14}{subsection.7.2}%
-\contentsline {paragraph}{The command, part by part.}{14}{section*.8}%
-\contentsline {paragraph}{What nvcc does.}{14}{section*.9}%
-\contentsline {paragraph}{Common options.}{14}{section*.10}%
-\contentsline {paragraph}{Examples with 00\_query.cu.}{15}{section*.11}%
-\contentsline {paragraph}{What else you can do with the executable.}{17}{section*.12}%
-\contentsline {subsection}{\numberline {7.3}01\_hello.cu}{18}{subsection.7.3}%
-\contentsline {paragraph}{Short version.}{18}{lstlisting.-25}%
-\contentsline {paragraph}{Long version.}{18}{lstlisting.-26}%
-\contentsline {subsection}{\numberline {7.4}02\_threads.cu}{19}{subsection.7.4}%
-\contentsline {paragraph}{Short version.}{19}{lstlisting.-27}%
-\contentsline {paragraph}{Long version.}{19}{lstlisting.-28}%
-\contentsline {paragraph}{The grid.}{20}{section*.17}%
-\contentsline {subsection}{\numberline {7.5}02b\_threads\_2d.cu (2D thread block / multidimensional thread indexing)}{20}{subsection.7.5}%
-\contentsline {paragraph}{Short version.}{20}{lstlisting.-29}%
-\contentsline {paragraph}{Long version.}{21}{lstlisting.-30}%
-\contentsline {subsection}{\numberline {7.6}03\_blocks.cu}{21}{subsection.7.6}%
-\contentsline {paragraph}{Short version.}{22}{lstlisting.-31}%
-\contentsline {paragraph}{Long version.}{22}{lstlisting.-32}%
-\contentsline {paragraph}{OQ1: choosing the split.}{23}{section*.22}%
-\contentsline {paragraph}{OQ2: the importance of correct indexing.}{24}{figure.10}%
-\contentsline {subsection}{\numberline {7.7}03b\_wrong\_index.cu}{24}{subsection.7.7}%
-\contentsline {paragraph}{Short version.}{25}{lstlisting.-34}%
-\contentsline {paragraph}{Long version.}{25}{lstlisting.-35}%
-\contentsline {paragraph}{OQ2: correct indexing.}{26}{section*.26}%
-\contentsline {paragraph}{Grid-stride loop.}{26}{section*.27}%
-\contentsline {paragraph}{Built-in variables.}{26}{section*.28}%
-\contentsline {subsection}{\numberline {7.8}04\_memory.cu}{27}{subsection.7.8}%
-\contentsline {paragraph}{Short version.}{27}{lstlisting.-38}%
-\contentsline {paragraph}{Long version.}{27}{lstlisting.-39}%
-\contentsline {subsection}{\numberline {7.9}04b\_memory\_explicit.cu}{28}{subsection.7.9}%
-\contentsline {paragraph}{Short version.}{28}{lstlisting.-40}%
-\contentsline {paragraph}{Long version.}{29}{lstlisting.-41}%
-\contentsline {subsection}{\numberline {7.10}04c\_out\_of\_bounds.cu}{29}{subsection.7.10}%
-\contentsline {paragraph}{Short version.}{29}{lstlisting.-42}%
-\contentsline {paragraph}{Long version.}{30}{lstlisting.-43}%
-\contentsline {paragraph}{Why we need bounds.}{31}{section*.35}%
-\contentsline {subsection}{\numberline {7.11}05\_bounds.cu}{32}{subsection.7.11}%
-\contentsline {paragraph}{Short version.}{32}{lstlisting.-44}%
-\contentsline {paragraph}{Long version.}{32}{lstlisting.-45}%
-\contentsline {subsection}{\numberline {7.12}06\_flip.cu}{33}{subsection.7.12}%
-\contentsline {paragraph}{Short version.}{33}{lstlisting.-46}%
-\contentsline {paragraph}{Long version.}{33}{lstlisting.-47}%
-\contentsline {subsection}{\numberline {7.13}07\_flip\_inplace.cu}{35}{subsection.7.13}%
-\contentsline {section}{\numberline {8}Self-study: practical dim3 examples (2D image, 3D volume)}{36}{section.8}%
-\contentsline {subsection}{\numberline {8.1}2D: invert a grayscale image of W $\times $ H pixels}{36}{subsection.8.1}%
-\contentsline {subsection}{\numberline {8.2}3D: threshold a volume (CT scan, voxel grid) of X $\times $ Y $\times $ Z voxels}{36}{subsection.8.2}%
-\contentsline {section}{\numberline {9}Expected for next week}{36}{section.9}%
-\contentsline {subsection}{\numberline {9.1}08\_flip\_2d.cu: flip a 2D array (mirror an image horizontally)}{37}{subsection.9.1}%
-\contentsline {section}{\numberline {10}Lexicon}{37}{section.10}%
-\contentsline {part}{Session 02}{40}{section*.40}%
-\contentsline {section}{\numberline {11}Reading}{40}{section.11}%
-\contentsline {section}{\numberline {12}Race conditions}{40}{section.12}%
-\contentsline {subsection}{\numberline {12.1}One increment is three operations}{40}{subsection.12.1}%
-\contentsline {paragraph}{Race condition.}{41}{section*.42}%
-\contentsline {subsection}{\numberline {12.2}09\_race\_condition.cu}{41}{subsection.12.2}%
-\contentsline {section}{\numberline {13}Fix 1: atomic operations}{42}{section.13}%
-\contentsline {subsection}{\numberline {13.1}10\_atomic\_add.cu}{43}{subsection.13.1}%
-\contentsline {subsection}{\numberline {13.2}Atomic functions}{44}{subsection.13.2}%
-\contentsline {section}{\numberline {14}Fix 2: reduction}{44}{section.14}%
-\contentsline {subsection}{\numberline {14.1}11\_reduction.cu}{45}{subsection.14.1}%
-\contentsline {subsection}{\numberline {14.2}11b\_reduction\_figure.cu}{46}{subsection.14.2}%
-\contentsline {subsection}{\numberline {14.3}12\_reduction\_blocks.cu}{47}{subsection.14.3}%
-\contentsline {subsection}{\numberline {14.4}12b\_reduction\_race.cu: finding the race with racecheck}{48}{subsection.14.4}%
-\contentsline {section}{\numberline {15}CPU versus GPU}{49}{section.15}%
-\contentsline {subsection}{\numberline {15.1}13\_timing.cu}{49}{subsection.15.1}%
-\contentsline {subsection}{\numberline {15.2}13b\_prefetch.cu: moving managed memory before the kernel}{50}{subsection.15.2}%
-\contentsline {subsection}{\numberline {15.3}Exercise: block size}{52}{subsection.15.3}%
-\contentsline {section}{\numberline {16}Locks}{52}{section.16}%
-\contentsline {subsection}{\numberline {16.1}14\_lock.cu}{52}{subsection.16.1}%
-\contentsline {section}{\numberline {17}Exercise: histogram (sessions 01 + 02)}{53}{section.17}%
-\contentsline {subsection}{\numberline {17.1}15\_histogram.cu (solution)}{54}{subsection.17.1}%
-\contentsline {section}{\numberline {18}Submission: maximum intensity projection}{55}{section.18}%
-\contentsline {subsection}{\numberline {18.1}Data}{55}{subsection.18.1}%
-\contentsline {subsection}{\numberline {18.2}How to use volume.h}{56}{subsection.18.2}%
-\contentsline {subsection}{\numberline {18.3}Tasks}{57}{subsection.18.3}%
-\contentsline {subsection}{\numberline {18.4}Questions}{57}{subsection.18.4}%
-\contentsline {subsection}{\numberline {18.5}Report}{57}{subsection.18.5}%
-\contentsline {section}{\numberline {19}Lexicon}{58}{section.19}%
-\contentsline {part}{Session 03}{59}{section*.43}%
-\contentsline {section}{\numberline {20}Reading}{59}{section.20}%
-\contentsline {section}{\numberline {21}Warps}{59}{section.21}%
-\contentsline {subsection}{\numberline {21.1}Why warps exist}{59}{subsection.21.1}%
-\contentsline {subsection}{\numberline {21.2}What a warp is}{60}{subsection.21.2}%
-\contentsline {subsection}{\numberline {21.3}Warps on an RTX 2080}{61}{subsection.21.3}%
-\contentsline {subsection}{\numberline {21.4}16\_warps.cu}{61}{subsection.21.4}%
-\contentsline {paragraph}{Short version.}{61}{lstlisting.-63}%
-\contentsline {paragraph}{Long version.}{62}{lstlisting.-64}%
-\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{63}{section.22}%
-\contentsline {section}{\numberline {23}Thread divergence}{64}{section.23}%
-\contentsline {subsection}{\numberline {23.1}Branching versus predication}{65}{subsection.23.1}%
-\contentsline {subsection}{\numberline {23.2}17\_divergence.cu}{65}{subsection.23.2}%
-\contentsline {section}{\numberline {24}Striding}{67}{section.24}%
-\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{67}{subsection.24.1}%
-\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{68}{section.25}%
-\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{69}{subsection.25.1}%
-\contentsline {section}{\numberline {26}Submission: point operations on an image}{70}{section.26}%
-\contentsline {subsection}{\numberline {26.1}The operations}{70}{subsection.26.1}%
-\contentsline {subsection}{\numberline {26.2}Part 1: warps}{71}{subsection.26.2}%
-\contentsline {subsection}{\numberline {26.3}Part 2: thread divergence}{71}{subsection.26.3}%
-\contentsline {subsection}{\numberline {26.4}Data layout}{72}{subsection.26.4}%
-\contentsline {subsection}{\numberline {26.5}image.h}{72}{subsection.26.5}%
-\contentsline {subsection}{\numberline {26.6}How to use image.h}{73}{subsection.26.6}%
-\contentsline {subsection}{\numberline {26.7}Timing rules}{75}{subsection.26.7}%
-\contentsline {subsection}{\numberline {26.8}Questions}{75}{subsection.26.8}%
-\contentsline {subsection}{\numberline {26.9}Report}{75}{subsection.26.9}%
-\contentsline {section}{\numberline {27}Lexicon}{76}{section.27}%
-\contentsline {part}{Cheat sheet}{77}{section*.47}%
+\contentsline {section}{\numberline {1}Introduction}{6}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Goals, learning outcomes, and expectations}{6}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Lab sessions}{6}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Responsibilities and evaluation}{6}{subsection.1.3}%
+\contentsline {section}{\numberline {2}Project}{7}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Goal and organization}{7}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Implementation}{7}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Some topic examples}{7}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Grading -- guidelines based on thesis evaluation matrix}{7}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Important dates}{8}{subsection.2.5}%
+\contentsline {section}{\numberline {3}Where to run?}{8}{section.3}%
+\contentsline {subsection}{\numberline {3.1}On the lab PCs (no GPU of your own)}{8}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}On your own laptop: Windows with WSL}{8}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}On your own laptop: Linux (Ubuntu 24.04)}{9}{subsection.3.3}%
+\contentsline {part}{Session 01}{10}{section*.2}%
+\contentsline {section}{\numberline {4}Reading}{10}{section.4}%
+\contentsline {section}{\numberline {5}GPUs and CUDA}{10}{section.5}%
+\contentsline {subsection}{\numberline {5.1}CPU versus GPU}{10}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Example: parallel processing for ray tracing}{12}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}CUDA, an API for programming NVIDIA GPUs}{13}{subsection.5.3}%
+\contentsline {paragraph}{Compute capability.}{13}{section*.4}%
+\contentsline {paragraph}{About the figure.}{13}{section*.5}%
+\contentsline {paragraph}{Alternatives.}{14}{section*.6}%
+\contentsline {paragraph}{Exercise.}{14}{section*.7}%
+\contentsline {section}{\numberline {6}Structure of a CUDA program}{14}{section.6}%
+\contentsline {section}{\numberline {7}Examples: ``hello'' to array flip}{14}{section.7}%
+\contentsline {subsection}{\numberline {7.1}00\_query.cu}{15}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Compile and run}{15}{subsection.7.2}%
+\contentsline {paragraph}{The command, part by part.}{15}{section*.8}%
+\contentsline {paragraph}{What nvcc does.}{15}{section*.9}%
+\contentsline {paragraph}{Common options.}{15}{section*.10}%
+\contentsline {paragraph}{Examples with 00\_query.cu.}{16}{section*.11}%
+\contentsline {paragraph}{What else you can do with the executable.}{18}{section*.12}%
+\contentsline {subsection}{\numberline {7.3}01\_hello.cu}{19}{subsection.7.3}%
+\contentsline {paragraph}{Short version.}{19}{lstlisting.-25}%
+\contentsline {paragraph}{Long version.}{19}{lstlisting.-26}%
+\contentsline {subsection}{\numberline {7.4}02\_threads.cu}{20}{subsection.7.4}%
+\contentsline {paragraph}{Short version.}{20}{lstlisting.-27}%
+\contentsline {paragraph}{Long version.}{20}{lstlisting.-28}%
+\contentsline {paragraph}{The grid.}{21}{section*.17}%
+\contentsline {subsection}{\numberline {7.5}02b\_threads\_2d.cu (2D thread block / multidimensional thread indexing)}{21}{subsection.7.5}%
+\contentsline {paragraph}{Short version.}{21}{lstlisting.-29}%
+\contentsline {paragraph}{Long version.}{22}{lstlisting.-30}%
+\contentsline {subsection}{\numberline {7.6}03\_blocks.cu}{22}{subsection.7.6}%
+\contentsline {paragraph}{Short version.}{23}{lstlisting.-31}%
+\contentsline {paragraph}{Long version.}{23}{lstlisting.-32}%
+\contentsline {paragraph}{OQ1: choosing the split.}{24}{section*.22}%
+\contentsline {paragraph}{OQ2: the importance of correct indexing.}{25}{figure.10}%
+\contentsline {subsection}{\numberline {7.7}03b\_wrong\_index.cu}{25}{subsection.7.7}%
+\contentsline {paragraph}{Short version.}{26}{lstlisting.-34}%
+\contentsline {paragraph}{Long version.}{26}{lstlisting.-35}%
+\contentsline {paragraph}{OQ2: correct indexing.}{27}{section*.26}%
+\contentsline {paragraph}{Grid-stride loop.}{27}{section*.27}%
+\contentsline {paragraph}{Built-in variables.}{27}{section*.28}%
+\contentsline {subsection}{\numberline {7.8}04\_memory.cu}{28}{subsection.7.8}%
+\contentsline {paragraph}{Short version.}{28}{lstlisting.-38}%
+\contentsline {paragraph}{Long version.}{28}{lstlisting.-39}%
+\contentsline {subsection}{\numberline {7.9}04b\_memory\_explicit.cu}{29}{subsection.7.9}%
+\contentsline {paragraph}{Short version.}{29}{lstlisting.-40}%
+\contentsline {paragraph}{Long version.}{30}{lstlisting.-41}%
+\contentsline {subsection}{\numberline {7.10}04c\_out\_of\_bounds.cu}{30}{subsection.7.10}%
+\contentsline {paragraph}{Short version.}{30}{lstlisting.-42}%
+\contentsline {paragraph}{Long version.}{31}{lstlisting.-43}%
+\contentsline {paragraph}{Why we need bounds.}{32}{section*.35}%
+\contentsline {subsection}{\numberline {7.11}05\_bounds.cu}{33}{subsection.7.11}%
+\contentsline {paragraph}{Short version.}{33}{lstlisting.-44}%
+\contentsline {paragraph}{Long version.}{33}{lstlisting.-45}%
+\contentsline {subsection}{\numberline {7.12}06\_flip.cu}{34}{subsection.7.12}%
+\contentsline {paragraph}{Short version.}{34}{lstlisting.-46}%
+\contentsline {paragraph}{Long version.}{34}{lstlisting.-47}%
+\contentsline {subsection}{\numberline {7.13}07\_flip\_inplace.cu}{36}{subsection.7.13}%
+\contentsline {section}{\numberline {8}Self-study: practical dim3 examples (2D image, 3D volume)}{37}{section.8}%
+\contentsline {subsection}{\numberline {8.1}2D: invert a grayscale image of W $\times $ H pixels}{37}{subsection.8.1}%
+\contentsline {subsection}{\numberline {8.2}3D: threshold a volume (CT scan, voxel grid) of X $\times $ Y $\times $ Z voxels}{37}{subsection.8.2}%
+\contentsline {section}{\numberline {9}Expected for next week}{37}{section.9}%
+\contentsline {subsection}{\numberline {9.1}08\_flip\_2d.cu: flip a 2D array (mirror an image horizontally)}{38}{subsection.9.1}%
+\contentsline {section}{\numberline {10}Lexicon}{38}{section.10}%
+\contentsline {part}{Session 02}{41}{section*.40}%
+\contentsline {section}{\numberline {11}Reading}{41}{section.11}%
+\contentsline {section}{\numberline {12}Race conditions}{41}{section.12}%
+\contentsline {subsection}{\numberline {12.1}One increment is three operations}{41}{subsection.12.1}%
+\contentsline {paragraph}{Race condition.}{42}{section*.42}%
+\contentsline {subsection}{\numberline {12.2}09\_race\_condition.cu}{42}{subsection.12.2}%
+\contentsline {section}{\numberline {13}Fix 1: atomic operations}{43}{section.13}%
+\contentsline {subsection}{\numberline {13.1}10\_atomic\_add.cu}{44}{subsection.13.1}%
+\contentsline {subsection}{\numberline {13.2}Atomic functions}{45}{subsection.13.2}%
+\contentsline {section}{\numberline {14}Fix 2: reduction}{45}{section.14}%
+\contentsline {subsection}{\numberline {14.1}11\_reduction.cu}{46}{subsection.14.1}%
+\contentsline {subsection}{\numberline {14.2}11b\_reduction\_figure.cu}{47}{subsection.14.2}%
+\contentsline {subsection}{\numberline {14.3}12\_reduction\_blocks.cu}{48}{subsection.14.3}%
+\contentsline {subsection}{\numberline {14.4}12b\_reduction\_race.cu: finding the race with racecheck}{49}{subsection.14.4}%
+\contentsline {section}{\numberline {15}CPU versus GPU}{50}{section.15}%
+\contentsline {subsection}{\numberline {15.1}13\_timing.cu}{50}{subsection.15.1}%
+\contentsline {subsection}{\numberline {15.2}13b\_prefetch.cu: moving managed memory before the kernel}{51}{subsection.15.2}%
+\contentsline {subsection}{\numberline {15.3}Exercise: block size}{53}{subsection.15.3}%
+\contentsline {section}{\numberline {16}Locks}{53}{section.16}%
+\contentsline {subsection}{\numberline {16.1}14\_lock.cu}{53}{subsection.16.1}%
+\contentsline {section}{\numberline {17}Exercise: histogram (sessions 01 + 02)}{54}{section.17}%
+\contentsline {subsection}{\numberline {17.1}15\_histogram.cu (solution)}{55}{subsection.17.1}%
+\contentsline {section}{\numberline {18}Submission: maximum intensity projection}{56}{section.18}%
+\contentsline {subsection}{\numberline {18.1}Data}{56}{subsection.18.1}%
+\contentsline {subsection}{\numberline {18.2}How to use volume.h}{57}{subsection.18.2}%
+\contentsline {subsection}{\numberline {18.3}Tasks}{58}{subsection.18.3}%
+\contentsline {subsection}{\numberline {18.4}Questions}{58}{subsection.18.4}%
+\contentsline {subsection}{\numberline {18.5}Report}{58}{subsection.18.5}%
+\contentsline {section}{\numberline {19}Lexicon}{59}{section.19}%
+\contentsline {part}{Session 03}{60}{section*.43}%
+\contentsline {section}{\numberline {20}Reading}{60}{section.20}%
+\contentsline {section}{\numberline {21}Warps}{60}{section.21}%
+\contentsline {subsection}{\numberline {21.1}Why warps exist}{60}{subsection.21.1}%
+\contentsline {subsection}{\numberline {21.2}What a warp is}{61}{subsection.21.2}%
+\contentsline {subsection}{\numberline {21.3}Warps on an RTX 2080}{62}{subsection.21.3}%
+\contentsline {subsection}{\numberline {21.4}16\_warps.cu}{62}{subsection.21.4}%
+\contentsline {paragraph}{Short version.}{62}{lstlisting.-63}%
+\contentsline {paragraph}{Long version.}{63}{lstlisting.-64}%
+\contentsline {section}{\numberline {22}Over-provisioning: more warps than needed}{64}{section.22}%
+\contentsline {section}{\numberline {23}Thread divergence}{65}{section.23}%
+\contentsline {subsection}{\numberline {23.1}Branching versus predication}{66}{subsection.23.1}%
+\contentsline {subsection}{\numberline {23.2}17\_divergence.cu}{66}{subsection.23.2}%
+\contentsline {section}{\numberline {24}Striding}{68}{section.24}%
+\contentsline {subsection}{\numberline {24.1}18\_stride.cu}{68}{subsection.24.1}%
+\contentsline {section}{\numberline {25}Striding, divergence and warps: an example}{69}{section.25}%
+\contentsline {subsection}{\numberline {25.1}19\_stride\_warps.cu}{70}{subsection.25.1}%
+\contentsline {section}{\numberline {26}Submission: point operations on an image}{71}{section.26}%
+\contentsline {subsection}{\numberline {26.1}The operations}{71}{subsection.26.1}%
+\contentsline {subsection}{\numberline {26.2}Part 1: warps}{72}{subsection.26.2}%
+\contentsline {subsection}{\numberline {26.3}Part 2: thread divergence}{72}{subsection.26.3}%
+\contentsline {subsection}{\numberline {26.4}Data layout}{73}{subsection.26.4}%
+\contentsline {subsection}{\numberline {26.5}image.h}{73}{subsection.26.5}%
+\contentsline {subsection}{\numberline {26.6}How to use image.h}{74}{subsection.26.6}%
+\contentsline {subsection}{\numberline {26.7}Timing rules}{76}{subsection.26.7}%
+\contentsline {subsection}{\numberline {26.8}Questions}{76}{subsection.26.8}%
+\contentsline {subsection}{\numberline {26.9}Report}{76}{subsection.26.9}%
+\contentsline {section}{\numberline {27}Lexicon}{77}{section.27}%
+\contentsline {part}{Session 04}{78}{section*.47}%
+\contentsline {section}{\numberline {28}Reading}{78}{section.28}%
+\contentsline {section}{\numberline {29}Intermezzo: free allocated memory}{78}{section.29}%
+\contentsline {paragraph}{Finding leaks.}{79}{section*.49}%
+\contentsline {paragraph}{Why it matters.}{79}{section*.50}%
+\contentsline {subsection}{\numberline {29.1}20\_leak.cu}{79}{subsection.29.1}%
+\contentsline {section}{\numberline {30}Coalesced memory access}{80}{section.30}%
+\contentsline {subsection}{\numberline {30.1}Why memory is accessed in groups}{80}{subsection.30.1}%
+\contentsline {paragraph}{Caches.}{81}{section*.51}%
+\contentsline {subsection}{\numberline {30.2}21\_coalescing.cu}{81}{subsection.30.2}%
+\contentsline {subsection}{\numberline {30.3}Coalescing depends on the data layout}{82}{subsection.30.3}%
+\contentsline {subsection}{\numberline {30.4}21b\_layout.cu}{83}{subsection.30.4}%
+\contentsline {subsection}{\numberline {30.5}Non-divergent threads and coalesced memory access}{85}{subsection.30.5}%
+\contentsline {section}{\numberline {31}GPU memory types}{85}{section.31}%
+\contentsline {subsection}{\numberline {31.1}Global memory}{86}{subsection.31.1}%
+\contentsline {subsection}{\numberline {31.2}Registers and local memory}{87}{subsection.31.2}%
+\contentsline {subsection}{\numberline {31.3}Shared memory}{87}{subsection.31.3}%
+\contentsline {paragraph}{Size.}{88}{section*.52}%
+\contentsline {paragraph}{Two ways to allocate.}{88}{section*.53}%
+\contentsline {paragraph}{Shared memory and occupancy.}{88}{section*.54}%
+\contentsline {paragraph}{Banks.}{88}{section*.55}%
+\contentsline {subsection}{\numberline {31.4}Workflow with shared memory}{89}{subsection.31.4}%
+\contentsline {paragraph}{When does it pay off?}{89}{section*.56}%
+\contentsline {subsection}{\numberline {31.5}22\_stencil\_shared.cu}{89}{subsection.31.5}%
+\contentsline {paragraph}{Short version.}{90}{lstlisting.-79}%
+\contentsline {paragraph}{Long version.}{90}{lstlisting.-80}%
+\contentsline {subsection}{\numberline {31.6}Constant memory}{92}{subsection.31.6}%
+\contentsline {subsection}{\numberline {31.7}23\_stencil\_constant.cu}{92}{subsection.31.7}%
+\contentsline {paragraph}{Short version.}{92}{lstlisting.-81}%
+\contentsline {paragraph}{Long version.}{93}{lstlisting.-82}%
+\contentsline {paragraph}{Four ways to give a kernel small read-only data.}{93}{section*.61}%
+\contentsline {subsection}{\numberline {31.8}Texture memory}{94}{subsection.31.8}%
+\contentsline {subsection}{\numberline {31.9}Unified memory and explicit copies}{94}{subsection.31.9}%
+\contentsline {subsection}{\numberline {31.10}24\_copies.cu}{95}{subsection.31.10}%
+\contentsline {section}{\numberline {32}Example: matrix multiplication}{96}{section.32}%
+\contentsline {subsection}{\numberline {32.1}25\_matmul.cu}{97}{subsection.32.1}%
+\contentsline {section}{\numberline {33}Exercise: denoising a medical scan}{99}{section.33}%
+\contentsline {subsection}{\numberline {33.1}26\_denoise.cu (solution)}{101}{subsection.33.1}%
+\contentsline {section}{\numberline {34}Submission: renoising}{105}{section.34}%
+\contentsline {subsection}{\numberline {34.1}Kinds of noise}{105}{subsection.34.1}%
+\contentsline {subsection}{\numberline {34.2}Questions}{105}{subsection.34.2}%
+\contentsline {subsection}{\numberline {34.3}Report}{106}{subsection.34.3}%
+\contentsline {section}{\numberline {35}Lexicon}{106}{section.35}%
+\contentsline {part}{Cheat sheet}{108}{section*.62}%

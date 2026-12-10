@@ -1,0 +1,1460 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+\session{04}{10-12-2026}
+
+New in this session:
+\begin{itemize}[nosep]
+  \item freeing memory, and finding memory leaks with \texttt{compute-sanitizer}
+  \item coalesced memory access: what the 32 memory accesses of a warp cost
+  \item data layout: array of structures versus structure of arrays
+  \item the memory types of the GPU: registers, local, shared, constant, global and texture memory
+  \item shared memory as a tile with a halo; static and dynamic allocation
+  \item constant memory: \texttt{\_\_constant\_\_} and \texttt{cudaMemcpyToSymbol}
+  \item timing explicit copies (\texttt{cudaMemcpy})
+  \item neighbourhood operations on images: a denoising filter
+\end{itemize}
+
+%=====================================================================
+\section{Reading}
+
+CUDA Programming Guide:
+\begin{itemize}[nosep]
+  \item 2.3.3.\ GPU Device Memory Spaces (global, shared, registers, local, constant, caches):\\
+    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html#gpu-device-memory-spaces}
+  \item 2.3.4.\ Memory Performance (coalesced global memory access, shared memory access patterns):\\
+    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html#memory-performance}
+  \item 5.1.3.\ Features and Technical Specifications: the memory sizes per compute capability:\\
+    \url{https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html}
+\end{itemize}
+
+CUDA C++ Best Practices Guide:
+\begin{itemize}[nosep]
+  \item 10.2.1.\ Coalesced Access to Global Memory:\\
+    \url{https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#coalesced-access-to-global-memory}
+  \item 10.2.3.2.\ Shared Memory in Matrix Multiplication (C=AB):\\
+    \url{https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#shared-memory-in-matrix-multiplication-c-ab}
+\end{itemize}
+
+%=====================================================================
+\section{Intermezzo: free allocated memory}
+\label{sec:leak4}
+
+Every allocation has a matching release. Memory that is allocated but never released is a \textbf{memory leak}: it stays reserved until the program ends, although the program no longer uses it.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\textbf{Allocate} & \textbf{Release} & \textbf{Memory}\\\hline
+\texttt{malloc} & \texttt{free} & CPU\\
+\texttt{new[]} & \texttt{delete[]} & CPU\\
+\texttt{cudaMalloc} & \texttt{cudaFree} & GPU\\
+\texttt{cudaMallocManaged} & \texttt{cudaFree} & unified (CPU and GPU)\\
+\texttt{cudaEventCreate} & \texttt{cudaEventDestroy} & a CUDA event (session 02)\\
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[language=CUDA]
+#define SIZE 16
+...
+int* p1 = (int*)malloc(SIZE * sizeof(int));   // CPU memory
+int* p2;
+cudaMalloc(&p2, SIZE * sizeof(int));          // GPU memory
+...
+free(p1);
+cudaFree(p2);
+\end{lstlisting}
+
+\paragraph{Finding leaks.} Two tools, one per kind of memory:
+\begin{itemize}[nosep]
+  \item CPU memory: Valgrind (\url{https://valgrind.org/}). It finds a missing \texttt{free}, not a missing \texttt{cudaFree}.
+  \item GPU memory: \texttt{compute-sanitizer} (04c in session 01, 12b in session 02) with the option \texttt{-{}-leak-check full}.
+\end{itemize}
+
+\paragraph{Why it matters.} When the program ends, all its memory is given back, so a leak in a short program has no visible effect. It becomes a problem when the allocation sits in a loop: a program that allocates for every image, every frame or every patient and never frees, fills the GPU memory (1 GB on the lab PCs). The next \texttt{cudaMalloc} then fails with ``out of memory'', and only a program that checks the return value notices it (the \texttt{CK} macro of 04c).
+
+\textbf{Practice.} Write the release at the moment you write the allocation, in the same function, and only then write the code in between. One release per allocation.
+
+\subsection{20\_leak.cu}
+\textbf{Problem definition:} Allocate one array on the CPU and one on the GPU, copy the first into the second, and free only the CPU array. Find the leak with \texttt{compute-sanitizer}.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+#include <cstdlib>
+
+#define SIZE 16
+
+int main() {
+    // Two allocations with two different owners:
+    //   h: CPU memory from malloc      -> released with free
+    //   d: GPU memory from cudaMalloc  -> released with cudaFree
+    // The prefixes h_ / d_ of 04b (session 01) exist for this reason: they tell you which free belongs to which pointer.
+    int* h = (int*)malloc(SIZE * sizeof(int));
+    int* d;
+    cudaMalloc(&d, SIZE * sizeof(int));
+
+    for (int i = 0; i < SIZE; i++) h[i] = i;
+    cudaMemcpy(d, h, SIZE * sizeof(int), cudaMemcpyHostToDevice);
+
+    free(h);
+    // BUG on purpose: cudaFree(d) is missing. The 64 bytes of GPU memory stay reserved until the program ends.
+}
+
+// Output: nothing, and no error. A leak does not show in the result of the program.
+//
+// compute-sanitizer finds it with --leak-check full (potential output, shortened; the address differs):
+//
+// $ nvcc -o 20_leak 20_leak.cu
+// $ compute-sanitizer --leak-check full ./20_leak
+// ========= COMPUTE-SANITIZER
+// ========= Leaked 64 bytes at 0x7f1c5b800000
+// =========     Saved host backtrace up to driver entry point at allocation time
+// ...
+// ========= LEAK SUMMARY: 64 bytes leaked in 1 allocations
+// ========= ERROR SUMMARY: 1 error
+//
+// Add cudaFree(d); and the summary becomes: 0 bytes leaked in 0 allocations.
+\end{lstlisting}
+
+%=====================================================================
+\section{Coalesced memory access}
+\label{sec:coalescing}
+
+\subsection{Why memory is accessed in groups}
+Global memory is DRAM, outside the GPU chip. One request to it takes several hundred clock cycles (session 01), and that time hardly depends on how many bytes the request returns: most of it goes to addressing the memory and waiting, not to moving the bytes. DRAM is therefore built to deliver a \emph{group} of neighbouring bytes per request. The price of memory access is paid per request, not per byte.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-06.pdf}
+\caption{Coalesced memory access.}
+\end{figure}
+
+Links of the slide: the meaning of \emph{coalesce} (\url{https://www.oxfordlearnersdictionaries.com/definition/english/coalesce?q=coalesced}) and an introduction to DRAM (video, \url{https://www.youtube.com/watch?app=desktop&v=I-9XWtdW_Co}).
+
+The threads of a warp execute a load or store instruction together (session 03), so the hardware sees 32 addresses at once. It combines the addresses that lie close together into as few requests as possible. A request is called a \emph{transaction}, and the combining is called \textbf{coalescing} (to coalesce: to come together to form one larger group).
+\begin{itemize}[nosep]
+  \item One transaction fetches 32 bytes (compute capability 6.0 and newer).
+  \item 32 threads that read 32 neighbouring \texttt{int}s read 128 bytes next to each other: 4 transactions, and every fetched byte is used.
+  \item 32 threads that read 32 \texttt{int}s far apart need 32 transactions of 32 bytes each, and use 4 bytes of each: 12.5\,\% of what is fetched. The same data costs eight times the memory traffic.
+\end{itemize}
+
+One warp, one load instruction, \texttt{int} data (4 bytes), \texttt{i} the global index of the thread. ``Used'' is the share of the fetched bytes that the warp actually needs:
+\begin{center}
+\begin{tabular}{@{}llrr@{}}
+\textbf{Access} & \textbf{Pattern} & \textbf{Transactions} & \textbf{Used}\\\hline
+\texttt{a[i]} & neighbours & 4 & 100\,\%\\
+\texttt{a[i + 1]} & neighbours, shifted by one element & 5 & 80\,\%\\
+\texttt{a[2 * i]} & every second element & 8 & 50\,\%\\
+\texttt{a[4 * i]} & every fourth element & 16 & 25\,\%\\
+\texttt{a[8 * i]} or wider, or random & far apart & 32 & 12.5\,\%\\
+\texttt{a[0]} & all threads the same element & 1 & --\\
+\end{tabular}
+\end{center}
+For \texttt{unsigned char} data (the images of session 03), 32 neighbouring elements are 32 bytes: one transaction.
+
+\textbf{Practice: neighbouring threads access neighbouring addresses.} The index of a memory access should contain the thread index with factor 1: \texttt{a[i]}, \texttt{a[base + threadIdx.x]}. Every access so far followed this rule, and three earlier remarks referred to it:
+\begin{itemize}[nosep]
+  \item The grid-stride loop (session 01, striding in session 03) steps by the grid size, so that in every iteration neighbouring threads access neighbouring elements. Giving every thread its own run of consecutive elements would put the threads of a warp far apart.
+  \item The reduction 11 is preferred over 11b (session 02): its active threads work on elements next to each other.
+  \item Warps have a second advantage besides shared control logic (session 03): their memory accesses can be combined.
+\end{itemize}
+
+\paragraph{Caches.} Between the SMs and the DRAM sit two caches: an L1 cache per SM and an L2 cache shared by all SMs (session 02). A 32-byte piece that was fetched recently can be served from a cache instead of from DRAM. A non-coalesced pattern that returns to the same pieces soon is therefore partly repaired by the caches; a pattern that jumps through a large array is not. How much a bad pattern costs depends on the GPU and on the size of the data: measure it, as the next example does.
+
+\subsection{21\_coalescing.cu}
+\textbf{Problem definition:} Add 1 to every element of a 2D array of $4096 \times 4096$ ints with one thread per element, in two ways: in row order (thread $i$ handles element $i$) and in column order (thread $i$ handles row $i \bmod H$ of column $i / H$). Time both kernels and check the result on the CPU.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+// A 2D array of W x H ints, stored row after row (row-major, session 01): element (row, col) is at row * W + col.
+// 4096 x 4096 ints = 64 MB.
+#define W 4096
+#define H 4096
+#define N (W * H)
+
+// Row order: thread i handles element i.
+// The 32 threads of a warp access 32 neighbouring ints = 128 bytes next to each other: coalesced.
+__global__ void row_order(int* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) a[i] += 1;
+}
+
+// Column order: thread i handles row i % H of column i / H. The threads walk DOWN the columns.
+// Every element is still handled by exactly one thread, but two neighbouring threads are now
+// one full row apart in memory: W ints = 16 KB. The 32 accesses of a warp cannot be combined.
+// (H is a constant power of 2, so the compiler turns % and / into bit operations: no slow division.)
+__global__ void column_order(int* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        int row = i % H;
+        int col = i / H;
+        a[row * W + col] += 1;
+    }
+}
+
+// Warm-up launch, then CUDA events around the second launch (session 02; function pointer as in 17, session 03).
+float time_kernel(void (*kernel)(int*, int), int* a) {
+    int threads = 256;
+    int blocks = (N + threads - 1) / threads;
+
+    kernel<<<blocks, threads>>>(a, N);
+
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+    cudaEventRecord(start);
+    kernel<<<blocks, threads>>>(a, N);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    float ms;
+    cudaEventElapsedTime(&ms, start, stop);
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+    return ms;
+}
+
+int main() {
+    int* a;
+    cudaMallocManaged(&a, N * sizeof(int));
+    for (int i = 0; i < N; i++) a[i] = 0;
+
+    float row_ms = time_kernel(row_order, a);
+    float col_ms = time_kernel(column_order, a);
+    printf("row order:    %.3f ms\n", row_ms);
+    printf("column order: %.3f ms\n", col_ms);
+
+    // Correctness: both kernels ran twice (warm-up + timed), so every element must be 4.
+    int errors = 0;
+    for (int i = 0; i < N; i++)
+        if (a[i] != 4) errors++;
+    printf("errors: %d\n", errors);
+
+    cudaFree(a);
+}
+
+// Output (illustrative, not measured; the numbers depend on the GPU):
+// row order:    1.000 ms
+// column order: 4.000 ms
+// errors: 0
+//
+// What to look for: the same threads, the same number of additions, the same result.
+// Only the ORDER in which the threads are mapped onto the data differs, and that alone changes the time.
+\end{lstlisting}
+\textbf{Try it}: make the array smaller ($W = H = 512$, 1 MB) and larger ($W = H = 8192$, 256 MB). Does the difference between the two kernels change? Compare the size of the array with the size of the L2 cache of your GPU (add \texttt{p.l2CacheSize} to the \texttt{printf} of 00\_query).
+
+\subsection{Coalescing depends on the data layout}
+\label{sec:layout4}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-07.pdf}
+\caption{Coalesced memory access in practice.}
+\end{figure}
+
+On the slide, the values that the 32 threads of warp 0 need are spread over the image data (one group per colour). Before the data goes to global memory it is rearranged (``data alignment''), so that these values lie next to each other: thread T(0,$k$) reads element $k$, and the access of the warp is coalesced. The kernel does the same work; only the place of the data changed. The figure comes from a paper on a GPU algorithm that detects blood in capsule-endoscopy images: \url{https://www.researchgate.net/publication/265849053_A_GPU_Accelerated_Algorithm_for_Blood_Detection_inWireless_Capsule_Endoscopy_Images}
+
+Which layout is the right one depends on what the kernel reads. The two layouts of session 03 again, now from the memory side:
+\begin{center}
+\begin{tabular}{@{}p{0.34\linewidth}p{0.29\linewidth}p{0.29\linewidth}@{}}
+\textbf{Kernel} & \textbf{Interleaved} \texttt{RGBRGB\ldots} & \textbf{Planar} \texttt{RR\ldots GG\ldots BB\ldots}\\\hline
+Inverts R, G and B; one thread per element & a warp reads 32 neighbouring bytes: 1 transaction & a warp reads 32 neighbouring bytes: 1 transaction\\
+Inverts only R; one thread per pixel & the 32 R bytes are spread over 96 bytes: 3 transactions, two thirds of the fetched bytes unused & the 32 R bytes are neighbours: 1 transaction\\
+\end{tabular}
+\end{center}
+
+The general names for these layouts are \textbf{array of structures} (AoS, interleaved) and \textbf{structure of arrays} (SoA, planar):
+\begin{lstlisting}[language=CUDA]
+// Array of structures (AoS): the fields of one patient are next to each other.
+struct Patient { float age, weight, height, heart_rate; };
+Patient* p;          // p[i].heart_rate: one value every 16 bytes
+
+// Structure of arrays (SoA): one array per field.
+struct Patients { float *age, *weight, *height, *heart_rate; };
+Patients q;          // q.heart_rate[i]: one value every 4 bytes
+\end{lstlisting}
+A kernel that computes the mean heart rate reads only \texttt{heart\_rate}. With AoS, the 32 values of a warp are spread over 512 bytes: 16 transactions, of which 25\,\% is used. With SoA they are 128 bytes next to each other: 4 transactions.
+
+\textbf{Practice.} On a GPU, prefer SoA. AoS is only as good when every thread uses all fields of its element. A CPU programmer often chooses AoS, because one CPU thread that handles one patient then finds all fields in one cache line; on a GPU, 32 threads handle 32 patients at once and each wants the \emph{same} field.
+
+21b measures this difference for the image layouts of session 03.
+
+\subsection{21b\_layout.cu}
+\textbf{Problem definition} (part 1 of the slides' assignment): Invert only the red component of an RGB image, $R' = 255 - R$, with one thread per \emph{pixel}, for an interleaved and for a planar image. Time both kernels and check the result on the CPU.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+// An RGB image of 3840 x 2160 pixels, one byte per colour component: 24.9 MB per array.
+#define PIXELS (3840 * 2160)
+
+// Interleaved (array of structures): RGBRGB... The R value of pixel p is at 3 * p.
+// The 32 threads of a warp access 32 R values that are 3 bytes apart: spread over 96 bytes, 3 transactions.
+// Two thirds of the fetched bytes are G and B values that this kernel does not use.
+__global__ void invert_r_interleaved(const unsigned char* in, unsigned char* out, int pixels) {
+    int p = blockIdx.x * blockDim.x + threadIdx.x;
+    if (p < pixels) out[3 * p] = 255 - in[3 * p];
+}
+
+// Planar (structure of arrays): RR...GG...BB... The R value of pixel p is at p.
+// The 32 threads of a warp access 32 neighbouring bytes: 1 transaction, and every fetched byte is used.
+__global__ void invert_r_planar(const unsigned char* in, unsigned char* out, int pixels) {
+    int p = blockIdx.x * blockDim.x + threadIdx.x;
+    if (p < pixels) out[p] = 255 - in[p];
+}
+
+// Warm-up launch, then CUDA events around the second launch (session 02).
+float time_kernel(void (*kernel)(const unsigned char*, unsigned char*, int), const unsigned char* in, unsigned char* out) {
+    int threads = 256;
+    int blocks = (PIXELS + threads - 1) / threads;
+
+    kernel<<<blocks, threads>>>(in, out, PIXELS);
+
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+    cudaEventRecord(start);
+    kernel<<<blocks, threads>>>(in, out, PIXELS);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    float ms;
+    cudaEventElapsedTime(&ms, start, stop);
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+    return ms;
+}
+
+int main() {
+    // The same image twice: i_ = interleaved, p_ = planar. Separate input and output arrays (session 03).
+    unsigned char *i_in, *i_out, *p_in, *p_out;
+    cudaMallocManaged(&i_in, 3 * PIXELS);
+    cudaMallocManaged(&i_out, 3 * PIXELS);
+    cudaMallocManaged(&p_in, 3 * PIXELS);
+    cudaMallocManaged(&p_out, 3 * PIXELS);
+
+    // Pixel p gets R = p % 256, G = 100, B = 200.
+    // The outputs start as a copy of the inputs: the kernels only write R, so G and B must already be there.
+    for (int p = 0; p < PIXELS; p++) {
+        unsigned char r = p % 256, g = 100, b = 200;
+        i_in[3 * p] = i_out[3 * p] = r;
+        i_in[3 * p + 1] = i_out[3 * p + 1] = g;
+        i_in[3 * p + 2] = i_out[3 * p + 2] = b;
+        p_in[p] = p_out[p] = r;
+        p_in[PIXELS + p] = p_out[PIXELS + p] = g;
+        p_in[2 * PIXELS + p] = p_out[2 * PIXELS + p] = b;
+    }
+
+    float i_ms = time_kernel(invert_r_interleaved, i_in, i_out);
+    float p_ms = time_kernel(invert_r_planar, p_in, p_out);
+
+    // Correctness: R is inverted, G and B are unchanged, in both layouts.
+    int errors = 0;
+    for (int p = 0; p < PIXELS; p++) {
+        unsigned char r = 255 - p % 256;
+        if (i_out[3 * p] != r || i_out[3 * p + 1] != 100 || i_out[3 * p + 2] != 200) errors++;
+        if (p_out[p] != r || p_out[PIXELS + p] != 100 || p_out[2 * PIXELS + p] != 200) errors++;
+    }
+
+    printf("interleaved (AoS): %.3f ms\n", i_ms);
+    printf("planar (SoA):      %.3f ms\n", p_ms);
+    printf("errors: %d\n", errors);
+
+    cudaFree(i_in);
+    cudaFree(i_out);
+    cudaFree(p_in);
+    cudaFree(p_out);
+}
+
+// Output (illustrative, not measured; the numbers depend on the GPU):
+// interleaved (AoS): 0.600 ms
+// planar (SoA):      0.300 ms
+// errors: 0
+//
+// What to look for: both kernels do the same work, 8.3 million subtractions.
+// The interleaved kernel moves three times as many bytes between global memory and the SMs to do it.
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+ & \textbf{Interleaved (AoS)} & \textbf{Planar (SoA)}\\\hline
+Index of the R value of pixel $p$ & \texttt{3 * p} & \texttt{p}\\
+Bytes spanned by the 32 reads of a warp & 96 & 32\\
+Transactions per warp, per read & 3 & 1\\
+Fetched bytes that are used & 33\,\% & 100\,\%\\
+\end{tabular}
+\end{center}
+The table holds for the write as well. The times in the listing are illustrative: run the program on your GPU for the real comparison.
+
+\textbf{Try it}: let both kernels invert all three components, still with one thread per pixel. First count the transactions per warp for both layouts, then measure. Which layout is better now?
+
+\subsection{Non-divergent threads and coalesced memory access}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-08.pdf}
+\caption{Non-divergent threads and coalesced memory access.}
+\end{figure}
+
+The two properties are each other's counterpart: one is about computation, the other about memory. Both are properties of a \emph{warp}, and both follow from SIMT: 32 threads issue one instruction together.
+\begin{center}
+\begin{tabular}{@{}p{0.2\linewidth}p{0.37\linewidth}p{0.37\linewidth}@{}}
+ & \textbf{Non-divergent threads} (session 03) & \textbf{Coalesced access} (this session)\\\hline
+About & computation & memory\\
+The threads of a warp & take the same path through the code & access the same group of addresses\\
+If not & the warp runs the paths one after the other, with idle lanes & one transaction per thread, most fetched bytes unused\\
+Decided by & the conditions in the code, and the data & the index expression, and the data layout\\
+Repair & put elements with the same path in the same warp; keep branches short & neighbouring threads access neighbouring addresses; SoA\\
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{GPU memory types}
+\label{sec:memtypes}
+
+A kernel can keep its data in several kinds of memory. They differ in who can see the data, how long it lives, how large it is and how fast it is.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-09.pdf}
+\caption{GPU memory types.}
+\end{figure}
+
+\emph{On-chip} means inside the SM: no DRAM access is needed. \emph{Off-chip} means in the DRAM next to the GPU chip. All these memories are on the device, the GPU. Source of the figure: \url{https://www.ce.jhu.edu/dalrymple/classes/602/Class13.pdf}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.1\linewidth}p{0.17\linewidth}p{0.1\linewidth}p{0.1\linewidth}p{0.17\linewidth}p{0.2\linewidth}@{}}
+\textbf{Memory} & \textbf{Visible to} & \textbf{Lifetime} & \textbf{Location} & \textbf{Size (RTX 2080)} & \textbf{How you get it}\\\hline
+Registers & one thread & thread & on-chip & 255 per thread, 65\,536 per SM & local variables\\
+Local & one thread & thread & off-chip & up to 512 KB per thread & large local arrays\\
+Shared & the threads of one block & block & on-chip & 64 KB per SM, 48 KB per block by default & \texttt{\_\_shared\_\_}\\
+Constant & all threads, read-only & program & off-chip, cached & 64 KB & \texttt{\_\_constant\_\_}\\
+Global & all threads; the CPU through copies & until \texttt{cudaFree} & off-chip, cached & 8 GB & \texttt{cudaMalloc}, \texttt{cudaMallocManaged}\\
+Texture & all threads, read-only & until freed & off-chip, cached & part of global memory & texture objects\\
+\end{tabular}
+\end{center}
+From fast to slow: registers, shared memory, constant memory (when the value is in its cache), global and local memory. The sizes are those of compute capability 7.5 (the RTX 2080 of session 03), from appendix 5.1 of the Programming Guide. For your own GPU, add this line to 00\_query:
+\begin{lstlisting}[language=CUDA,numbers=none]
+printf("global %zu MB, shared/block %zu, shared/SM %zu, regs/SM %d, constant %zu, L2 %d bytes\n",
+       p.totalGlobalMem >> 20, p.sharedMemPerBlock, p.sharedMemPerMultiprocessor,
+       p.regsPerMultiprocessor, p.totalConstMem, p.l2CacheSize);
+\end{lstlisting}
+
+\subsection{Global memory}
+\label{sec:global4}
+\begin{itemize}[nosep]
+  \item The default: everything allocated with \texttt{cudaMalloc} or \texttt{cudaMallocManaged} is global memory. All arrays of sessions 01--03 were global memory.
+  \item The largest and the slowest memory. The GPU softens the latency in three ways: coalescing (Section~\ref{sec:coalescing}), caches, and switching to another warp while one waits (sessions 01 and 03).
+  \item Visible to all threads of all blocks and to every kernel, and it lives until \texttt{cudaFree}. It is the only way to pass data from the CPU to a kernel, from one kernel to the next, and back to the CPU.
+  \item The CPU reaches global memory only through \texttt{cudaMemcpy} or through unified memory. It cannot dereference a GPU pointer (04b).
+  \item \texttt{\_\_device\_\_ int garr[SIZE];} at file scope is a global variable in GPU memory with a fixed size; kernels use it by name. It is the writable counterpart of \texttt{\_\_constant\_\_} below and is rarely needed.
+\end{itemize}
+\textbf{Practice.} Read a value from global memory once into a local variable, compute with the local variable, and write the result once. A local variable is a register; every access to \texttt{a[i]} can be a trip to memory. Examples: \texttt{tmp} in 07 and \texttt{sum} in 25\_matmul.
+
+\subsection{Registers and local memory}
+\textbf{Registers} hold the scalar local variables of a thread (\texttt{i}, \texttt{sum}, \texttt{tmp}) and the built-in variables such as \texttt{threadIdx.x}. They are the fastest memory and you do not declare them: the compiler decides what lives in a register. A thread can use at most 255 registers, and an SM has 65\,536 of them for all its resident threads: 64 per thread when 1024 threads are resident. A kernel that needs more registers per thread leaves room for fewer threads on the SM.
+
+\textbf{Local memory} is named after its scope, not after its location: it is private to one thread, but it lies off-chip and is as slow as global memory. The compiler places there what does not fit in registers: large local arrays, arrays that are indexed with a value that is only known at run time, and registers that overflow (``spills'').
+\begin{lstlisting}[language=CUDA]
+__global__ void most_frequent(const int* in, int* out, int n) {
+    // 64 ints per thread, indexed with a value from the data: this array goes to local memory.
+    int hist[64];
+    for (int k = 0; k < 64; k++) hist[k] = 0;
+    for (int k = 0; k < n; k++) hist[in[k] & 63]++;
+    int best = 0;
+    for (int k = 1; k < 64; k++)
+        if (hist[k] > hist[best]) best = k;
+    out[threadIdx.x] = best;
+}
+\end{lstlisting}
+\texttt{-Xptxas -v} (session 01) shows where the data of a kernel lives. For the kernel above, and for \texttt{sum3} of 22\_stencil\_shared below (\texttt{-arch=sm\_75}):
+\begin{lstlisting}[language={},numbers=none]
+ptxas info    : Compiling entry function '_Z13most_frequentPKiPii' for 'sm_75'
+    256 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 14 registers, used 0 barriers, 256 bytes cumulative stack size, 372 bytes cmem[0]
+
+ptxas info    : Compiling entry function '_Z4sum3PKiPii' for 'sm_75'
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 14 registers, used 1 barriers, 40 bytes smem, 372 bytes cmem[0]
+\end{lstlisting}
+\begin{itemize}[nosep]
+  \item \texttt{stack frame}: local memory per thread. 256 bytes = the 64 ints of \texttt{hist}.
+  \item \texttt{registers}: registers per thread.
+  \item \texttt{smem}: shared memory per block. 40 bytes = the 10 ints of the tile of 22.
+  \item \texttt{cmem}: constant memory. \texttt{cmem[0]} is used by the compiler itself, among others for the kernel arguments.
+  \item \texttt{barriers}: 1 = the kernel uses \texttt{\_\_syncthreads()}.
+\end{itemize}
+\textbf{Practice.} Keep per-thread arrays small, and check with \texttt{-Xptxas -v} that a kernel you expect to work in registers has a stack frame of 0 bytes.
+
+\subsection{Shared memory}
+\label{sec:shared4}
+Shared memory was introduced in 12 (session 02): small, fast memory on the chip, one piece per block, visible to all threads of that block, and gone when the block ends. It is a \emph{user-managed cache}: the L1 and L2 caches decide by themselves which data they keep, in shared memory you decide. Further reading, linked on the slides: ``Using Shared Memory in CUDA C/C++'' (NVIDIA Technical Blog), \url{https://developer.nvidia.com/blog/using-shared-memory-cuda-cc/}
+
+\paragraph{Size.} An SM of the RTX 2080 has 64 KB of shared memory for all the blocks that are resident on it. One block can use 48 KB by default; more needs dynamic allocation and an explicit request with \texttt{cudaFuncSetAttribute}. Older code sometimes calls \texttt{cudaFuncSetCacheConfig}: shared memory and the L1 cache use the same on-chip memory, and that call states a preference for how to divide it.
+
+\paragraph{Two ways to allocate.}
+\begin{itemize}[nosep]
+  \item \textbf{Static}: \texttt{\_\_shared\_\_ int s[SIZE];} in the kernel. The size is fixed at compile time (a number or a \texttt{\#define}). Used in 12 and in 22 below.
+  \item \textbf{Dynamic}: \texttt{extern \_\_shared\_\_ int s[];} in the kernel, and the size in bytes as the third launch argument (announced in session 01). The size is chosen at run time, for example from the block size. A kernel can have only one dynamic array.
+\end{itemize}
+\begin{lstlisting}[language=CUDA]
+__global__ void sum3(const int* in, int* out, int n) {
+    extern __shared__ int s[];              // no size: it comes from the launch
+    ...
+}
+
+int threads = 256;                                   // chosen at run time
+size_t bytes = (threads + 2 * R) * sizeof(int);      // tile + halo, in BYTES, not in elements
+sum3<<<blocks, threads, bytes>>>(in, out, N);
+\end{lstlisting}
+
+\paragraph{Shared memory and occupancy.} All blocks that are resident on an SM share its 64 KB. A block that uses 16 KB leaves room for 4 blocks per SM; with 256 threads per block that is 1024 threads, the maximum (session 03). A block that uses 32 KB leaves room for 2 blocks, 512 threads: half of the warp places of the SM stay empty, and the warp schedulers have fewer warps to switch to while others wait for memory. A large tile is not free.
+
+\paragraph{Banks.} Shared memory is divided into 32 banks, and consecutive \texttt{int}s lie in consecutive banks. Threads of a warp that access \emph{different} addresses in the \emph{same} bank are served one after the other (a bank conflict). The pattern of this session, \texttt{s[t + k]} with \texttt{t} the thread index, puts the 32 threads of a warp in 32 different banks: no conflict. More in section 2.3.4.2 of the Programming Guide.
+
+\subsection{Workflow with shared memory}
+\label{sec:sharedwf}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-13.pdf}
+\caption{Workflow with shared memory.}
+\end{figure}
+
+Shared memory starts empty for every block, so the threads first have to bring the data in: steps 2 to 4 of the slide happen inside the kernel.
+
+\textbf{Where should we put \texttt{\_\_syncthreads()}?} After step 2, before step 3. In step 3 a thread reads elements that \emph{other} threads copied in step 2, and without a barrier it could read them before they are written. The general rule: a barrier belongs between a phase in which threads write shared memory and a phase in which threads read what others wrote.
+\begin{itemize}[nosep]
+  \item 22 below needs one barrier: after the copy.
+  \item The reduction 12 (session 02) needs one after the copy and one after every round: each round reads what the previous round wrote.
+  \item 25\_matmul needs two per iteration: after the copy, and before the next copy overwrites the tile.
+  \item No barrier is needed before step 4 when every thread writes only its own result.
+\end{itemize}
+
+\paragraph{When does it pay off?} Step 2 costs time, so shared memory only helps when it saves more global memory accesses than it adds. Count the reads from global memory per output element:
+\begin{center}
+\begin{tabular}{@{}p{0.55\linewidth}rr@{}}
+\textbf{Kernel} & \textbf{Global only} & \textbf{With a tile}\\\hline
+22: sum of 3 neighbours, 8 threads per block & 3 & $10 / 8 = 1.25$\\
+26: $5 \times 5$ denoising filter, $16 \times 16$ threads per block & 25 & $400 / 256 \approx 1.6$\\
+25: matrix multiplication, $N = 512$, tiles of 16 & $2N = 1024$ & $2N / 16 = 64$\\
+\end{tabular}
+\end{center}
+Fewer reads from global memory do not automatically mean a faster kernel: the L1 and L2 caches already serve many repeated reads, without any work from you. Shared memory helps most when the same values are read very many times by one block (matrix multiplication), or when it lets the block read global memory once, coalesced, and then use the values in an order that would not be coalesced. For matrix multiplication on a Tesla V100, the Best Practices Guide (10.2.3.2) reports about 1.6 times the throughput with both tiles in shared memory. Measure before you decide; the exercise of Section~\ref{sec:denoise} does exactly that.
+
+\subsection{22\_stencil\_shared.cu}
+\textbf{Problem definition:} Every output element is the sum of an input element and its two neighbours: \texttt{out[i] = in[i - 1] + in[i] + in[i + 1]}; elements outside the array count as 0. Use an array of 16 elements (0, 1, \ldots, 15) and 2 blocks of 8 threads. Every block first copies its 8 elements, plus one extra element on each side, to shared memory, and then computes from shared memory. Check the result on the CPU.
+
+An operation in which every output depends on a fixed pattern of neighbouring inputs is called a \emph{stencil}. A thread at the edge of a block needs an element that belongs to the neighbouring block; the extra elements that a block copies for this are its \emph{halo}.
+
+\paragraph{Short version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define N 16
+#define THREADS 8
+#define R 1
+
+__global__ void sum3(const int* in, int* out, int n) {
+    __shared__ int s[THREADS + 2 * R];
+    int t = threadIdx.x;
+    int i = blockIdx.x * blockDim.x + t;
+
+    s[t + R] = (i < n) ? in[i] : 0;
+    if (t < R) {
+        int left = i - R;
+        int right = i + blockDim.x;
+        s[t] = (left >= 0) ? in[left] : 0;
+        s[t + R + blockDim.x] = (right < n) ? in[right] : 0;
+    }
+    __syncthreads();
+
+    int sum = 0;
+    for (int k = -R; k <= R; k++) sum += s[t + R + k];
+
+    if (i < n) out[i] = sum;
+}
+
+int main() {
+    int *in, *out;
+    cudaMallocManaged(&in, N * sizeof(int));
+    cudaMallocManaged(&out, N * sizeof(int));
+    for (int i = 0; i < N; i++) in[i] = i;
+
+    int blocks = (N + THREADS - 1) / THREADS;
+    sum3<<<blocks, THREADS>>>(in, out, N);
+    cudaDeviceSynchronize();
+
+    int errors = 0;
+    for (int i = 0; i < N; i++) {
+        int expected = in[i] + (i > 0 ? in[i - 1] : 0) + (i < N - 1 ? in[i + 1] : 0);
+        if (out[i] != expected) errors++;
+        printf("%d ", out[i]);
+    }
+    printf("\nerrors: %d\n", errors);
+
+    cudaFree(in);
+    cudaFree(out);
+}
+\end{lstlisting}
+\paragraph{Long version.}
+\begin{lstlisting}[language=CUDA]
+// "Step 1" to "Step 5" in the comments are the steps of the slide "Workflow with shared memory".
+#include <cstdio>
+
+#define N 16
+#define THREADS 8
+// R = the radius of the stencil: how many neighbours an output needs on each side.
+#define R 1
+
+__global__ void sum3(const int* in, int* out, int n) {
+    // The tile: the THREADS elements of this block, plus a HALO of R elements on each side.
+    // The halo elements belong to the neighbouring blocks, but the first and the last thread of this block need them.
+    //   s[0 .. R-1]                        left halo
+    //   s[R .. R+THREADS-1]                the block's own elements: s[t + R] holds in[i]
+    //   s[R+THREADS .. THREADS+2R-1]       right halo
+    // Static shared memory: the size must be known at compile time, so it uses the #define, not blockDim.x.
+    __shared__ int s[THREADS + 2 * R];
+    int t = threadIdx.x;
+    int i = blockIdx.x * blockDim.x + t;
+
+    // Step 2: global -> shared. Every thread copies its own element.
+    // Elements outside the array count as 0, as the padding in 12 (session 02).
+    s[t + R] = (i < n) ? in[i] : 0;
+
+    // The first R threads of the block also copy the two halos:
+    //   left:  the R elements before the block: in[i - R]
+    //   right: the R elements after the block:  in[i + blockDim.x]
+    // No __syncthreads() inside this if: only some threads enter it (rule of session 02).
+    if (t < R) {
+        int left = i - R;
+        int right = i + blockDim.x;
+        s[t] = (left >= 0) ? in[left] : 0;
+        s[t + R + blockDim.x] = (right < n) ? in[right] : 0;
+    }
+
+    // The answer to the question on the slide: HERE, between step 2 and step 3.
+    // In step 3 every thread reads tile elements that OTHER threads wrote in step 2.
+    // Without the barrier, a fast thread could read s[t + 1] before thread t + 1 has written it.
+    __syncthreads();
+
+    // Only to show the tile: thread 0 of every block prints it. It only reads, so no second barrier is needed.
+    if (t == 0) {
+        printf("block %d tile:", blockIdx.x);
+        for (int k = 0; k < THREADS + 2 * R; k++) printf(" %2d", s[k]);
+        printf("\n");
+    }
+
+    // Step 3: process in shared memory. All reads of the loop go to shared memory, none to global memory.
+    int sum = 0;
+    for (int k = -R; k <= R; k++) sum += s[t + R + k];
+
+    // Step 4: shared -> global. Every thread writes only its own output element, so no barrier is needed before it.
+    if (i < n) out[i] = sum;
+}
+
+int main() {
+    // Step 1: unified memory, filled on the CPU (0 1 2 ... 15).
+    int *in, *out;
+    cudaMallocManaged(&in, N * sizeof(int));
+    cudaMallocManaged(&out, N * sizeof(int));
+    for (int i = 0; i < N; i++) in[i] = i;
+
+    // The block size must be THREADS: the kernel sized its tile for it.
+    int blocks = (N + THREADS - 1) / THREADS;
+    sum3<<<blocks, THREADS>>>(in, out, N);
+    cudaDeviceSynchronize();
+
+    // Step 5: print, and check against the same computation on the CPU.
+    int errors = 0;
+    for (int i = 0; i < N; i++) {
+        int expected = in[i] + (i > 0 ? in[i - 1] : 0) + (i < N - 1 ? in[i + 1] : 0);
+        if (out[i] != expected) errors++;
+        printf("%d ", out[i]);
+    }
+    printf("\nerrors: %d\n", errors);
+
+    cudaFree(in);
+    cudaFree(out);
+}
+
+// Output (the two "tile" lines can come in either order):
+// block 0 tile:  0  0  1  2  3  4  5  6  7  8
+// block 1 tile:  7  8  9 10 11 12 13 14 15  0
+// 1 3 6 9 12 15 18 21 24 27 30 33 36 39 42 29
+// errors: 0
+//
+// Block 0: left halo 0 (outside the array), own elements 0..7, right halo 8 (an element of block 1).
+// Block 1: left halo 7 (an element of block 0), own elements 8..15, right halo 0 (outside the array).
+\end{lstlisting}
+
+\subsection{Constant memory}
+\label{sec:constant4}
+Constant memory holds small, read-only data that all threads of all blocks need: filter weights, a lookup table, the parameters of a simulation, the description of the scene in the ray tracer of session 01.
+\begin{itemize}[nosep]
+  \item 64 KB in total, for all \texttt{\_\_constant\_\_} variables of the program together.
+  \item Kernels can only read it. The CPU fills it with \texttt{cudaMemcpyToSymbol}, before the launch. Documentation, linked on the slides:\\
+    \url{https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__MEMORY.html#group__CUDART__MEMORY_1g9bcf02b53644eee2bef9983d807084c7}
+  \item It lies off-chip, but every SM has a small cache for it (8 KB), so a value that was read recently does not have to come from DRAM again.
+  \item It is fastest when all threads of a warp read the \emph{same} address: the value is fetched once for the whole warp, and the read can be as fast as a register. When the threads of a warp read different addresses, these are served one after the other. A table that every thread indexes with its own data value is therefore a poor fit; weights that all threads read in the same order are a good fit.
+\end{itemize}
+
+\subsection{23\_stencil\_constant.cu}
+\textbf{Problem definition:} The weighted version of 22: \texttt{out[i] = w[0] * in[i - 1] + w[1] * in[i] + w[2] * in[i + 1]}, with the weights 1, 2, 1 in constant memory. The weights are set on the CPU at run time.
+
+\paragraph{Short version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define N 16
+#define R 1
+
+__constant__ int w[2 * R + 1];
+
+__global__ void filter(const int* in, int* out, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        int sum = 0;
+        for (int k = -R; k <= R; k++) {
+            int j = i + k;
+            if (j >= 0 && j < n) sum += w[k + R] * in[j];
+        }
+        out[i] = sum;
+    }
+}
+
+int main() {
+    int *in, *out;
+    cudaMallocManaged(&in, N * sizeof(int));
+    cudaMallocManaged(&out, N * sizeof(int));
+    for (int i = 0; i < N; i++) in[i] = i;
+
+    int h_w[2 * R + 1] = {1, 2, 1};
+    cudaMemcpyToSymbol(w, h_w, sizeof(h_w));
+
+    filter<<<(N + 7) / 8, 8>>>(in, out, N);
+    cudaDeviceSynchronize();
+
+    for (int i = 0; i < N; i++) printf("%d ", out[i]);
+    printf("\n");
+
+    cudaFree(in);
+    cudaFree(out);
+}
+\end{lstlisting}
+\paragraph{Long version.}
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+#define N 16
+#define R 1
+
+// __constant__ puts the array in constant memory.
+//   - Declared at file scope: outside every function, like a global variable.
+//   - The size must be known at compile time. All __constant__ variables of a program together: at most 64 KB.
+//   - Kernels can only READ it. They use it by name: it is not passed as a kernel argument.
+//   - The CPU cannot write "w[0] = 1": w lives on the GPU. The CPU fills it with cudaMemcpyToSymbol (see main).
+__constant__ int w[2 * R + 1];
+
+// The weighted version of 22: out[i] = w[0] * in[i - 1] + w[1] * in[i] + w[2] * in[i + 1].
+// To show only what is new, this kernel reads in[] directly from global memory (no tile in shared memory).
+__global__ void filter(const int* in, int* out, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        int sum = 0;
+        for (int k = -R; k <= R; k++) {
+            int j = i + k;
+            // In every iteration, ALL threads read the SAME weight w[k + R]: one address for the whole warp.
+            // That is the ideal use of constant memory: the value is fetched once and given to all 32 threads.
+            // Neighbours outside the array count as 0: they are skipped.
+            if (j >= 0 && j < n) sum += w[k + R] * in[j];
+        }
+        out[i] = sum;
+    }
+}
+
+int main() {
+    int *in, *out;
+    cudaMallocManaged(&in, N * sizeof(int));
+    cudaMallocManaged(&out, N * sizeof(int));
+    for (int i = 0; i < N; i++) in[i] = i;
+
+    // The weights are made on the CPU, at run time: they could come from a file or from user input.
+    // h_ = host, as in 04b (session 01).
+    int h_w[2 * R + 1] = {1, 2, 1};
+
+    // cudaMemcpyToSymbol(symbol, source, number of bytes): copy from CPU memory to a __constant__ variable.
+    // "Symbol" = the variable itself (w), not a pointer to GPU memory.
+    // It must happen BEFORE the launch; the values then stay valid for every later launch, until they are overwritten.
+    // sizeof(h_w) = the size of the whole array in bytes: 3 * 4 = 12. (This only works for a real array, not for a pointer.)
+    cudaMemcpyToSymbol(w, h_w, sizeof(h_w));
+
+    filter<<<(N + 7) / 8, 8>>>(in, out, N);
+    cudaDeviceSynchronize();
+
+    for (int i = 0; i < N; i++) printf("%d ", out[i]);
+    printf("\n");
+
+    cudaFree(in);
+    cudaFree(out);
+}
+
+// Output:
+// 1 4 8 12 16 20 24 28 32 36 40 44 48 52 56 44
+//
+// out[i] = 1 * (i - 1) + 2 * i + 1 * (i + 1) = 4 * i, except at the two ends, where one neighbour is missing.
+\end{lstlisting}
+
+\paragraph{Four ways to give a kernel small read-only data.}
+\begin{center}
+\begin{tabular}{@{}p{0.27\linewidth}p{0.3\linewidth}p{0.36\linewidth}@{}}
+\textbf{How} & \textbf{Value known} & \textbf{Use for}\\\hline
+\texttt{\#define} or a literal in the code & at compile time & values that never change (\texttt{R}, \texttt{TILE}). The fastest: the compiler builds the value into the instructions.\\
+Kernel argument (\texttt{int n}, \texttt{float t}) & at run time & a few single values: sizes, a threshold. Used since 05.\\
+\texttt{\_\_constant\_\_} array & at run time, before the launch & small tables that all threads read: weights, parameters. At most 64 KB.\\
+Pointer to global memory & at run time & everything that is larger, or that a kernel must be able to change.\\
+\end{tabular}
+\end{center}
+
+\subsection{Texture memory}
+Texture memory is global memory that is read through the texture units of the GPU, the hardware that graphics uses to look up and interpolate image data. It is read-only in a kernel and has its own cache. For compute kernels on current GPUs it gives no speed advantage over ordinary global memory (Programming Guide, 2.3.3.7); it is not used in this course.
+
+\subsection{Unified memory and explicit copies}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-16.pdf}
+\caption{Unified memory.}
+\end{figure}
+
+Unified memory (\texttt{cudaMallocManaged}, used since 04) is not a seventh memory type. It is global memory and CPU memory behind one pointer: the driver moves the pages to the side that touches them (13b in session 02). The alternative is explicit memory (04b): two pointers, and you move the data yourself with \texttt{cudaMemcpy}.
+
+The links of the slide: ``in the docs'' is the documentation of \texttt{cudaMallocManaged},\\
+\url{https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__MEMORY.html#group__CUDART__MEMORY_1gd228014f19cc0975ebe3e0dd2af6dd1b}\\
+and ``a blog post'' is ``Unified Memory for CUDA Beginners'' (NVIDIA Technical Blog),\\
+\url{https://developer.nvidia.com/blog/unified-memory-cuda-beginners/}
+
+Either way the data has to cross from CPU memory to GPU memory and back, and that crossing is slow compared with a kernel. 13b measured it for unified memory; 24 measures it for explicit copies.
+
+\subsection{24\_copies.cu}
+\textbf{Problem definition:} Copy an array of 64 MB from the CPU to the GPU with \texttt{cudaMemcpy}, add 1 to every element with a kernel, and copy the array back. Time the three steps separately and check the result on the CPU.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+#include <cstdlib>
+#include <chrono>
+
+// 16M ints = 64 MB, as in 13b (session 02)
+#define N (1 << 24)
+
+__global__ void inc(int* a, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) a[i] += 1;
+}
+
+// Milliseconds since t0, with the CPU timer of 13 (session 02).
+double ms_since(std::chrono::steady_clock::time_point t0) {
+    auto t1 = std::chrono::steady_clock::now();
+    return std::chrono::duration<double, std::milli>(t1 - t0).count();
+}
+
+int main() {
+    // Explicit memory, as in 04b (session 01): h_a on the CPU, d_a on the GPU.
+    // h_a comes from malloc: 64 MB is too large for the stack.
+    int* h_a = (int*)malloc(N * sizeof(int));
+    int* d_a;
+    cudaMalloc(&d_a, N * sizeof(int));
+    for (int i = 0; i < N; i++) h_a[i] = i;
+
+    int threads = 256;
+    int blocks = (N + threads - 1) / threads;
+
+    // Warm-up: one launch for the one-time costs. Its result is overwritten by the copy below.
+    inc<<<blocks, threads>>>(d_a, N);
+    cudaDeviceSynchronize();
+
+    // 1. CPU -> GPU. cudaMemcpy returns only when the copy is done, so a CPU timer measures it correctly.
+    //    (For a kernel launch a CPU timer does NOT work: the launch is asynchronous, session 02.)
+    auto t0 = std::chrono::steady_clock::now();
+    cudaMemcpy(d_a, h_a, N * sizeof(int), cudaMemcpyHostToDevice);
+    double to_gpu = ms_since(t0);
+
+    // 2. The kernel, with CUDA events (session 02).
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+    cudaEventRecord(start);
+    inc<<<blocks, threads>>>(d_a, N);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    float kernel;
+    cudaEventElapsedTime(&kernel, start, stop);
+
+    // 3. GPU -> CPU. cudaMemcpy first waits for the kernels before it (04b).
+    //    Here the kernel has already finished (cudaEventSynchronize above), so only the copy is measured.
+    //    Without that wait, the kernel time would be counted as copy time.
+    t0 = std::chrono::steady_clock::now();
+    cudaMemcpy(h_a, d_a, N * sizeof(int), cudaMemcpyDeviceToHost);
+    double to_cpu = ms_since(t0);
+
+    int errors = 0;
+    for (int i = 0; i < N; i++)
+        if (h_a[i] != i + 1) errors++;
+
+    double mb = N * sizeof(int) / 1e6;
+    printf("CPU -> GPU: %7.2f ms (%.1f GB/s)\n", to_gpu, mb / to_gpu);
+    printf("kernel:     %7.2f ms\n", kernel);
+    printf("GPU -> CPU: %7.2f ms (%.1f GB/s)\n", to_cpu, mb / to_cpu);
+    printf("errors: %d\n", errors);
+
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+    cudaFree(d_a);
+    free(h_a);
+}
+
+// Output (illustrative, not measured; the numbers depend on the GPU, the CPU memory and the PCIe link):
+// CPU -> GPU:   20.00 ms (3.4 GB/s)
+// kernel:        0.50 ms
+// GPU -> CPU:   20.00 ms (3.4 GB/s)
+// errors: 0
+//
+// What to look for: for a simple kernel, moving the data costs far more than processing it.
+// MB / ms = GB/s: the speed of the copy, which you can compare with the speed of your PCIe link and CPU memory.
+\end{lstlisting}
+\textbf{Practice.}
+\begin{itemize}[nosep]
+  \item Copy the data to the GPU once, run all kernels on it, and copy only the result back. Data that stays in global memory between two kernels costs nothing.
+  \item Time copies and kernels separately, and report both. A speed-up that ignores the copies is not the speed-up the user gets.
+  \item \texttt{cudaMemcpy} from ordinary (pageable) CPU memory is the slowest kind of copy. The Async session shows page-locked (``pinned'') CPU memory, which copies faster and can be copied while a kernel runs.
+\end{itemize}
+
+%=====================================================================
+\section{Example: matrix multiplication}
+\label{sec:matmul}
+
+Part 2 of the slides' assignment, worked out as an example: multiply two $N \times N$ matrices, $C = AB$, with global memory only and with shared memory.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-21.pdf}
+\caption{Recall: matrix multiplication (image source: \url{https://www.codingem.com/numpy-at-operator/}).}
+\end{figure}
+
+Element (row, col) of $C$ is the sum of the products of row \texttt{row} of $A$ and column \texttt{col} of $B$:
+\[
+  C_{\mathrm{row},\mathrm{col}} = \sum_{k=0}^{N-1} A_{\mathrm{row},k} \cdot B_{k,\mathrm{col}} .
+\]
+Every element of $C$ can be computed independently: one thread per element, in a 2D grid of 2D blocks (as 08\_flip\_2d in session 01).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-25.pdf}
+\caption{Memory access during matrix multiplication.}
+\end{figure}
+
+With global memory only, every thread reads a whole row of $A$ and a whole column of $B$: $2N$ reads for one output. All $N$ threads of one row of $C$ read the same row of $A$, and all $N$ threads of one column of $C$ read the same column of $B$: every value of $A$ and $B$ is read $N$ times from global memory.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth, trim=0 20pt 0 0, clip, frame]{figures/session_4_figures/slide-26.pdf}
+\caption{Improvement by leveraging shared memory.}
+\end{figure}
+
+With shared memory, the sum over $k$ is cut into $N / \mathrm{TILE}$ pieces of TILE terms (TILE is BLOCK\_SIZE on the slide). For each piece, the block copies one $\mathrm{TILE} \times \mathrm{TILE}$ tile of $A$ and one of $B$ to shared memory (orange on the slide): every thread copies one element of each. Then all threads of the block compute their TILE terms from the two tiles. A thread now reads $2N / \mathrm{TILE}$ values from global memory instead of $2N$; the other reads go to shared memory.
+
+\subsection{25\_matmul.cu}
+\textbf{Problem definition:} Multiply two $512 \times 512$ matrices of ints on the GPU with two kernels: one that uses only global memory, and one that copies tiles of $16 \times 16$ elements to shared memory. Time both kernels and check both results against the CPU.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+
+// Square matrices of N x N ints, stored row after row: element (row, col) is at row * N + col.
+#define N 512
+// Blocks of TILE x TILE threads. The shared-memory kernel sizes its tiles with it.
+#define TILE 16
+
+// Global memory only. One thread per element of C.
+// Thread (row, col) reads a whole row of A and a whole column of B: 2 * N reads from global memory.
+__global__ void matmul_global(const int* A, const int* B, int* C, int n) {
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    int row = blockIdx.y * blockDim.y + threadIdx.y;
+    if (row < n && col < n) {
+        // sum is a local variable: it lives in a register and is written to global memory once, at the end.
+        // Do NOT accumulate in C[row * n + col] itself: that is a global memory write in every iteration.
+        int sum = 0;
+        for (int k = 0; k < n; k++) sum += A[row * n + k] * B[k * n + col];
+        C[row * n + col] = sum;
+    }
+}
+
+// Global + shared memory. The sum over k is cut into pieces of TILE terms.
+// For every piece m, the block copies one TILE x TILE tile of A and one of B to shared memory,
+// and all its threads compute their TILE terms from those two tiles.
+__global__ void matmul_shared(const int* A, const int* B, int* C, int n) {
+    __shared__ int sA[TILE][TILE];
+    __shared__ int sB[TILE][TILE];
+    int tx = threadIdx.x, ty = threadIdx.y;
+    int col = blockIdx.x * TILE + tx;
+    int row = blockIdx.y * TILE + ty;
+
+    int sum = 0;
+    // (n + TILE - 1) / TILE: the number of tiles along one side, rounded up (ceil division, session 01)
+    for (int m = 0; m < (n + TILE - 1) / TILE; m++) {
+        // Every thread copies ONE element of A and ONE element of B:
+        //   A: the thread's own row, column m * TILE + tx
+        //   B: row m * TILE + ty, the thread's own column
+        // Elements outside the matrix are 0, which does not change the sum.
+        int a_col = m * TILE + tx;
+        int b_row = m * TILE + ty;
+        sA[ty][tx] = (row < n && a_col < n) ? A[row * n + a_col] : 0;
+        sB[ty][tx] = (b_row < n && col < n) ? B[b_row * n + col] : 0;
+
+        // Barrier 1: the loop below reads tile elements that other threads wrote.
+        __syncthreads();
+
+        for (int k = 0; k < TILE; k++) sum += sA[ty][k] * sB[k][tx];
+
+        // Barrier 2: the next iteration overwrites the tiles. No thread may do that while another thread still reads them.
+        __syncthreads();
+    }
+    if (row < n && col < n) C[row * n + col] = sum;
+}
+
+// Warm-up launch, then CUDA events around the second launch (session 02).
+float time_kernel(void (*kernel)(const int*, const int*, int*, int), const int* A, const int* B, int* C) {
+    dim3 threads(TILE, TILE);
+    dim3 blocks((N + TILE - 1) / TILE, (N + TILE - 1) / TILE);
+
+    kernel<<<blocks, threads>>>(A, B, C, N);
+
+    cudaEvent_t start, stop;
+    cudaEventCreate(&start);
+    cudaEventCreate(&stop);
+    cudaEventRecord(start);
+    kernel<<<blocks, threads>>>(A, B, C, N);
+    cudaEventRecord(stop);
+    cudaEventSynchronize(stop);
+    float ms;
+    cudaEventElapsedTime(&ms, start, stop);
+    cudaEventDestroy(start);
+    cudaEventDestroy(stop);
+    return ms;
+}
+
+// Count the elements of C that differ from the CPU reference.
+int count_errors(const int* C, const int* ref) {
+    int errors = 0;
+    for (int i = 0; i < N * N; i++)
+        if (C[i] != ref[i]) errors++;
+    return errors;
+}
+
+int main() {
+    int *A, *B, *C, *ref;
+    cudaMallocManaged(&A, N * N * sizeof(int));
+    cudaMallocManaged(&B, N * N * sizeof(int));
+    cudaMallocManaged(&C, N * N * sizeof(int));
+    ref = new int[N * N];
+
+    // Small numbers: easy to check by hand for a small N, and no overflow.
+    for (int i = 0; i < N * N; i++) {
+        A[i] = i % 3;
+        B[i] = i % 5;
+    }
+
+    // CPU reference
+    for (int row = 0; row < N; row++)
+        for (int col = 0; col < N; col++) {
+            int sum = 0;
+            for (int k = 0; k < N; k++) sum += A[row * N + k] * B[k * N + col];
+            ref[row * N + col] = sum;
+        }
+
+    float ms = time_kernel(matmul_global, A, B, C);
+    printf("global only:     %8.3f ms, errors %d\n", ms, count_errors(C, ref));
+
+    ms = time_kernel(matmul_shared, A, B, C);
+    printf("global + shared: %8.3f ms, errors %d\n", ms, count_errors(C, ref));
+
+    delete[] ref;
+    cudaFree(A);
+    cudaFree(B);
+    cudaFree(C);
+}
+
+// Output (illustrative, not measured; the numbers depend on the GPU):
+// global only:        3.000 ms, errors 0
+// global + shared:    1.500 ms, errors 0
+\end{lstlisting}
+\begin{itemize}[nosep]
+  \item \textbf{Integers.} The matrices hold ints, so the GPU result is exactly equal to the CPU result. With floats, the two can differ in the last digits (the GPU may combine a multiplication and an addition into one instruction with one rounding): compare floats with a tolerance, not with \texttt{!=}.
+  \item \textbf{Two barriers.} Remove the second \texttt{\_\_syncthreads()} and run \texttt{compute-sanitizer -{}-tool racecheck} (12b in session 02).
+  \item \textbf{Constant memory} (the third kernel of the slides). 64 KB holds one matrix of $128 \times 128$ ints and nothing more. A matrix in constant memory is therefore only possible for small $N$, and the threads of a warp read different elements of it, which constant memory serves one after the other. Constant memory is made for the weights of 23, not for the data.
+\end{itemize}
+\textbf{Try it}: $N = 500$ (not a multiple of 16: the padding with 0 and the bounds checks now matter), and tiles of 8 and 32 (\texttt{TILE} 32 gives blocks of 1024 threads and 8 KB of shared memory per block).
+
+%=====================================================================
+\section{Exercise: denoising a medical scan}
+\label{sec:denoise}
+
+The submission of session 02 computed the maximum intensity projection (MIP) of the volume ``aneurism'': a 3D X-ray scan of the arteries in a human head, $W \times H \times D = 256 \times 256 \times 256$ voxels, one \texttt{int} per voxel, voxel $(x, y, z)$ at index \texttt{x + W * (y + H * z)}. This exercise uses the same volume and the same \texttt{volume.h}.
+
+A scan made with a low radiation dose is better for the patient, but it is noisy. A MIP makes noise worse: the maximum over 256 voxels picks, in every pixel, the largest noise value of the whole column. A standard remedy is to \emph{denoise} the volume before projecting it: every voxel is replaced by a weighted average of the voxels around it in the same slice.
+
+The filter has $5 \times 5$ weights, the products of the numbers $b = (1, 4, 6, 4, 1)$: $w(dx, dy) = b_{dx+2} \cdot b_{dy+2}$. The centre gets the largest weight ($6 \cdot 6 = 36$), the corners the smallest (1); all 25 weights together are 256.
+\[
+  \mathit{out}(x, y, z) = \frac{1}{256} \sum_{dy=-2}^{2} \; \sum_{dx=-2}^{2} w(dx, dy) \cdot \mathit{vol}(x + dx,\; y + dy,\; z)
+\]
+Voxels outside the slice count as 0. In code, the sum is computed with ints and divided with \texttt{sum >{}> 8}: integer arithmetic gives exactly the same result on the CPU and on the GPU (session 03).
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{@{}ccc@{}}
+\includegraphics[width=0.31\linewidth]{figures/session_4_figures/slice_clean.png} &
+\includegraphics[width=0.31\linewidth]{figures/session_4_figures/slice_noisy.png} &
+\includegraphics[width=0.31\linewidth]{figures/session_4_figures/slice_denoised.png}\\
+\includegraphics[width=0.31\linewidth]{figures/session_4_figures/mip_clean.png} &
+\includegraphics[width=0.31\linewidth]{figures/session_4_figures/mip_noisy.png} &
+\includegraphics[width=0.31\linewidth]{figures/session_4_figures/mip_denoised.png}\\
+\small original & \small with noise & \small denoised\\
+\end{tabular}
+\caption{Expected result. Top: slice $z = 128$, where the noise is visible as grain (values 0 to 40, average 10). Bottom: the MIP. In the MIP the grain is gone: every pixel takes the largest of 256 noise values, which is 40 almost everywhere, so the noise shows as an even grey background that hides the faint vessels. Background level of the MIP: 0, 40 and 20.}
+\end{figure}
+
+This is a \emph{neighbourhood operation}: unlike the point operations of session 03, an output value depends on the input at the same position \emph{and} on its neighbours. Every input voxel is read by 25 threads. That is what makes the memory type matter.
+
+\begin{enumerate}[nosep]
+  \item Noise: add noise to the volume on the CPU, to simulate a low-dose scan (\texttt{add\_noise} in the solution).
+  \item CPU: denoise the noisy volume with loops. This is the reference.
+  \item GPU, global memory only: one thread per voxel, in a 3D grid: blocks of $16 \times 16$ threads and a grid of $(W / 16) \times (H / 16) \times D$ blocks (ceil division), so that \texttt{blockIdx.z} is the slice. The weights are in a global memory array that is passed to the kernel as a pointer.
+  \item GPU, constant memory: the same kernel, with the weights in a \texttt{\_\_constant\_\_} array (23).
+  \item GPU, shared memory: every block first copies its $16 \times 16$ voxels plus a halo of 2 voxels on every side, $20 \times 20$ values, to shared memory, and then computes its outputs from shared memory (22, now in 2D). The weights come from constant memory.
+  \item Check: count the voxels that differ from the CPU result, for every kernel.
+  \item Result: compute the MIP of the noisy and of the denoised volume and write both as images.
+  \item Timing: time the three kernels with CUDA events, after a warm-up launch (session 02).
+\end{enumerate}
+
+Questions:
+\begin{itemize}[nosep]
+  \item How many times is one voxel read from global memory in each of the three kernels?
+  \item Where is \texttt{\_\_syncthreads()} in the shared-memory kernel, and why there? Is one needed before the write to the output?
+  \item How many bytes of shared memory does one block use? Is shared memory what limits the number of resident blocks?
+  \item How do the times of the three kernels compare? If the differences are small, why?
+  \item Why can the kernels not write their result into the input array?
+  \item Why is the background of the MIP of the noisy volume much brighter than the background of one noisy slice?
+\end{itemize}
+
+\subsection{26\_denoise.cu (solution)}
+\textbf{Problem definition:} Solution. One program with the three denoising kernels, so their results and times are side by side: \texttt{denoise\_global}, \texttt{denoise\_constant} and \texttt{denoise\_shared}. Put \texttt{volume.h} and the volume of session 02 in the same folder.
+
+\begin{lstlisting}[language=CUDA]
+#include <cstdio>
+#include <cstring>
+#include "volume.h"
+
+#define W 256
+#define H 256
+#define D 256
+// Blocks of TILE x TILE threads. R = the radius of the filter: 5 x 5 weights. TW = the width of a tile with its halo.
+#define TILE 16
+#define R 2
+#define TW (TILE + 2 * R)
+
+// Simulate a low-dose scan: add pseudo-random noise in [-amp, amp] to every voxel and clamp to 0..255.
+// The numbers come from a simple generator with a fixed start value, so every run gives the same noise.
+// The generator has ONE state s, and every number is computed from the previous one: this loop is sequential.
+void add_noise(int* vol, int n, int amp) {
+    unsigned s = 12345;
+    for (int i = 0; i < n; i++) {
+        s ^= s << 13;
+        s ^= s >> 17;
+        s ^= s << 5;
+        int v = vol[i] + (int)(s % (2 * amp + 1)) - amp;
+        vol[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+    }
+}
+
+// 1. Global memory only. One thread per voxel; blockIdx.z is the slice.
+// The voxels AND the weights are read from global memory: 25 + 25 reads for one output.
+// Weight (dx, dy) is at wgt[(dy + R) * 5 + (dx + R)].
+__global__ void denoise_global(const int* in, int* out, const int* wgt, int w, int h) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    // index of the first voxel of this slice
+    int slice = blockIdx.z * w * h;
+    if (x < w && y < h) {
+        int sum = 0;
+        for (int dy = -R; dy <= R; dy++)
+            for (int dx = -R; dx <= R; dx++) {
+                int xx = x + dx, yy = y + dy;
+                // voxels outside the slice count as 0: they are skipped
+                if (xx >= 0 && xx < w && yy >= 0 && yy < h)
+                    sum += wgt[(dy + R) * 5 + dx + R] * in[slice + yy * w + xx];
+            }
+        // the 25 weights add up to 256: >> 8 divides by 256
+        out[slice + y * w + x] = sum >> 8;
+    }
+}
+
+// 2. The weights in constant memory (23). The kernel is the same, without the pointer to the weights.
+// In every iteration all threads of a warp read the same weight: one address for the whole warp.
+__constant__ int c_wgt[25];
+
+__global__ void denoise_constant(const int* in, int* out, int w, int h) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    int slice = blockIdx.z * w * h;
+    if (x < w && y < h) {
+        int sum = 0;
+        for (int dy = -R; dy <= R; dy++)
+            for (int dx = -R; dx <= R; dx++) {
+                int xx = x + dx, yy = y + dy;
+                if (xx >= 0 && xx < w && yy >= 0 && yy < h)
+                    sum += c_wgt[(dy + R) * 5 + dx + R] * in[slice + yy * w + xx];
+            }
+        out[slice + y * w + x] = sum >> 8;
+    }
+}
+
+// 3. The voxels in shared memory (22, now in 2D), the weights in constant memory.
+__global__ void denoise_shared(const int* in, int* out, int w, int h) {
+    // The tile: the 16 x 16 voxels of this block plus a halo of 2 voxels on every side: 20 x 20 = 400 ints.
+    // Tile element (tx, ty) is at s[ty * TW + tx] and holds voxel (x0 + tx, y0 + ty) of the slice.
+    __shared__ int s[TW * TW];
+    int x0 = blockIdx.x * TILE - R;
+    int y0 = blockIdx.y * TILE - R;
+    int slice = blockIdx.z * w * h;
+
+    // Step 2 of the workflow: global -> shared. 256 threads fill 400 elements:
+    // thread t copies elements t and t + 256 (if it exists): striding within the block (session 03).
+    // Neighbouring threads copy neighbouring voxels of a row, so the reads from global memory are coalesced.
+    int t = threadIdx.y * TILE + threadIdx.x;
+    for (int k = t; k < TW * TW; k += TILE * TILE) {
+        int xx = x0 + k % TW, yy = y0 + k / TW;
+        s[k] = (xx >= 0 && xx < w && yy >= 0 && yy < h) ? in[slice + yy * w + xx] : 0;
+    }
+
+    // The barrier: below, every thread reads tile elements that other threads copied.
+    __syncthreads();
+
+    // Step 3: all 25 reads go to shared memory. The tile already holds 0 outside the slice: no test needed here.
+    int x = blockIdx.x * TILE + threadIdx.x;
+    int y = blockIdx.y * TILE + threadIdx.y;
+    if (x < w && y < h) {
+        int sum = 0;
+        for (int dy = -R; dy <= R; dy++)
+            for (int dx = -R; dx <= R; dx++)
+                sum += c_wgt[(dy + R) * 5 + dx + R] * s[(threadIdx.y + R + dy) * TW + threadIdx.x + R + dx];
+        // Step 4: every thread writes only its own voxel, so no barrier is needed before it.
+        out[slice + y * w + x] = sum >> 8;
+    }
+}
+
+// The MIP of session 02, with one thread per pixel that loops over z.
+__global__ void mip_z(const int* vol, int* mip, int w, int h, int d) {
+    int p = blockIdx.x * blockDim.x + threadIdx.x;
+    if (p < w * h) {
+        int m = 0;
+        for (int z = 0; z < d; z++) m = max(m, vol[p + w * h * z]);
+        mip[p] = m;
+    }
+}
+
+// Timing with CUDA events (session 02): tic() before the launch, toc() after it returns the milliseconds.
+cudaEvent_t t_start, t_stop;
+void tic() { cudaEventRecord(t_start); }
+float toc() {
+    cudaEventRecord(t_stop);
+    cudaEventSynchronize(t_stop);
+    float ms;
+    cudaEventElapsedTime(&ms, t_start, t_stop);
+    return ms;
+}
+
+// Count the voxels that differ from the CPU reference.
+int count_errors(const int* a, const int* ref, int n) {
+    int errors = 0;
+    for (int i = 0; i < n; i++)
+        if (a[i] != ref[i]) errors++;
+    return errors;
+}
+
+int main() {
+    int* noisy = read_volume("aneurism_256x256x256_uint8.raw", W, H, D);
+    if (!noisy) return 1;
+    int n = W * H * D;
+    add_noise(noisy, n, 40);
+
+    // The 25 weights, made at run time: the products of 1 4 6 4 1.
+    // They are stored twice: in a global memory array (g_wgt) for kernel 1 and in constant memory (c_wgt) for kernels 2 and 3.
+    int b[5] = {1, 4, 6, 4, 1};
+    int h_wgt[25];
+    for (int j = 0; j < 5; j++)
+        for (int i = 0; i < 5; i++) h_wgt[j * 5 + i] = b[j] * b[i];
+    int* g_wgt;
+    cudaMallocManaged(&g_wgt, sizeof(h_wgt));
+    memcpy(g_wgt, h_wgt, sizeof(h_wgt));
+    cudaMemcpyToSymbol(c_wgt, h_wgt, sizeof(h_wgt));
+
+    // CPU reference
+    int* ref = new int[n];
+    for (int z = 0; z < D; z++)
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                int sum = 0;
+                for (int dy = -R; dy <= R; dy++)
+                    for (int dx = -R; dx <= R; dx++) {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx >= 0 && xx < W && yy >= 0 && yy < H)
+                            sum += h_wgt[(dy + R) * 5 + dx + R] * noisy[xx + W * (yy + H * z)];
+                    }
+                ref[x + W * (y + H * z)] = sum >> 8;
+            }
+
+    // A separate output array: a thread reads the neighbours of its voxel, and those must still be the noisy values.
+    int* out;
+    cudaMallocManaged(&out, n * sizeof(int));
+
+    // 3D grid: 16 x 16 blocks of 16 x 16 threads per slice, D slices.
+    dim3 threads(TILE, TILE);
+    dim3 blocks((W + TILE - 1) / TILE, (H + TILE - 1) / TILE, D);
+
+    cudaEventCreate(&t_start);
+    cudaEventCreate(&t_stop);
+
+    // For every kernel: a warm-up launch, a timed launch, then the check on the CPU.
+    denoise_global<<<blocks, threads>>>(noisy, out, g_wgt, W, H);
+    tic();
+    denoise_global<<<blocks, threads>>>(noisy, out, g_wgt, W, H);
+    float ms = toc();
+    printf("global only:        %7.3f ms, errors %d\n", ms, count_errors(out, ref, n));
+
+    denoise_constant<<<blocks, threads>>>(noisy, out, W, H);
+    tic();
+    denoise_constant<<<blocks, threads>>>(noisy, out, W, H);
+    ms = toc();
+    printf("global + constant:  %7.3f ms, errors %d\n", ms, count_errors(out, ref, n));
+
+    denoise_shared<<<blocks, threads>>>(noisy, out, W, H);
+    tic();
+    denoise_shared<<<blocks, threads>>>(noisy, out, W, H);
+    ms = toc();
+    printf("shared + constant:  %7.3f ms, errors %d\n", ms, count_errors(out, ref, n));
+
+    // The MIP of the noisy and of the denoised volume.
+    int *mip_noisy, *mip_denoised;
+    cudaMallocManaged(&mip_noisy, W * H * sizeof(int));
+    cudaMallocManaged(&mip_denoised, W * H * sizeof(int));
+    mip_z<<<(W * H + 255) / 256, 256>>>(noisy, mip_noisy, W, H, D);
+    mip_z<<<(W * H + 255) / 256, 256>>>(out, mip_denoised, W, H, D);
+    cudaDeviceSynchronize();
+    write_pgm("mip_noisy.pgm", mip_noisy, W, H);
+    write_pgm("mip_denoised.pgm", mip_denoised, W, H);
+
+    cudaEventDestroy(t_start);
+    cudaEventDestroy(t_stop);
+    delete[] ref;
+    cudaFree(noisy);
+    cudaFree(out);
+    cudaFree(g_wgt);
+    cudaFree(mip_noisy);
+    cudaFree(mip_denoised);
+}
+
+// Output (the times are illustrative, not measured; they depend on the GPU):
+// global only:          6.000 ms, errors 0
+// global + constant:    5.000 ms, errors 0
+// shared + constant:    4.000 ms, errors 0
+\end{lstlisting}
+
+Answers:
+\begin{itemize}[nosep]
+  \item \textbf{Reads from global memory per voxel.} Global only: 25 voxels and 25 weights. Constant: 25 voxels. Shared: a block copies 400 values for its 256 voxels, about 1.6 per voxel; the other reads go to shared memory.
+  \item \textbf{The barrier} comes after the copy to the tile and before the computation: the computation reads tile elements that other threads copied. None is needed before the write: every thread writes only its own voxel.
+  \item \textbf{Shared memory per block}: 400 ints = 1600 bytes. By shared memory alone, 40 blocks would fit in the 64 KB of an SM of the RTX 2080. The real limit is the 1024 resident threads per SM: 4 blocks of 256 threads (session 03). Shared memory does not limit the occupancy here.
+  \item \textbf{The times.} The numbers of reads differ a lot; the times may differ much less. The 25 weights are 100 bytes and are in a cache after their first use, wherever they are stored. The voxels around one block are a few kilobytes and are read again within a very short time, so the L1 cache already serves most of the repeated reads of the first two kernels. The shared-memory kernel pays for its tile with extra instructions and a barrier. Whether the tile wins depends on the GPU: measure it on yours.
+  \item \textbf{Not in place.} A thread reads the neighbours of its voxel. If the result went into the input array, some of those neighbours would already be replaced by denoised values, depending on which thread was first: a race condition (07 in session 01, session 02). Two arrays, as in 06, avoid it.
+  \item \textbf{The MIP.} In one slice, a background voxel gets one noise value: sometimes large, mostly not. On average the background of a noisy slice is 10. A pixel of the MIP is the maximum of 256 noise values, which is almost always the largest possible one: the background of the noisy MIP is 40. After denoising it is 20. The filter averages the noise, it does not remove it: the large values disappear, the average of 10 stays.
+\end{itemize}
+\textbf{Try it}: read only the first 16, 32, 64 or 128 slices (\texttt{D}, as in session 02) and plot the three times against the number of voxels.
+
+%=====================================================================
+\section{Submission: renoising}
+\label{sec:submission4}
+
+Add noise to the scan on the GPU, in several kinds. The submission is on paper: nothing has to be programmed or run. The report is one page.
+
+\subsection{Kinds of noise}
+\begin{center}
+\begin{tabular}{@{}p{0.17\linewidth}p{0.78\linewidth}@{}}
+\textbf{Noise} & \textbf{What it does}\\\hline
+Uniform & Every voxel gets its own random value in $[-\mathit{amp}, \mathit{amp}]$. The code below.\\
+Gaussian & As uniform, but small values are more likely than large ones. A simple recipe: the sum of 4 uniform values.\\
+Salt and pepper & A small fraction of the voxels becomes 0 or 255; the others stay as they are.\\
+Perlin & Smooth noise. Random directions are fixed at the corners of a coarse grid, for example one corner every 32 voxels. The noise of a voxel is interpolated from the corners of its grid cell. The classic version reads the directions from a table of 256 entries.\\
+Blurred & Uniform noise that is smoothed with the $5 \times 5$ filter of 26 before it is added.\\
+\end{tabular}
+\end{center}
+
+Uniform noise, computed from the index of the voxel with a hash function: a function that turns a number into a random-looking number, and gives the same output for the same input.
+\begin{lstlisting}[language=CUDA]
+// __host__ __device__ (session 01): compiled for the CPU and for the GPU, so both compute exactly the same noise.
+__host__ __device__ unsigned hash(unsigned x) {
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    x ^= x >> 16;
+    return x;
+}
+
+// Voxel i with value v: add noise in [-amp, amp] and clamp to 0..255. Another seed gives other noise.
+__host__ __device__ int noisy_value(int v, int i, unsigned seed, int amp) {
+    v += (int)(hash(i ^ hash(seed)) % (2 * amp + 1)) - amp;
+    return v < 0 ? 0 : (v > 255 ? 255 : v);
+}
+\end{lstlisting}
+
+\subsection{Questions}
+\label{sec:questions4}
+\begin{enumerate}[nosep]
+  \item \texttt{add\_noise} of 26 has one state \texttt{s} for all voxels. Why can its loop not become a kernel with one thread per voxel? What changes when the noise is computed from the voxel index?
+  \item For each of the five kinds: is it a point operation or a neighbourhood operation? Which kinds need shared memory and \texttt{\_\_syncthreads()}? Which can work in place (output array = input array)?
+  \item For each kind: which data does a thread need besides its own voxel, and in which memory does that data belong (register, constant, shared, global)?
+  \item Perlin noise with a grid cell of 32 voxels: about how many different table entries do the 32 threads of a warp read? A gamma table that is read as \texttt{lut[in[i]]}: how many? Which of the two tables fits constant memory (Section~\ref{sec:constant4}), and where would you put the other one?
+  \item Salt and pepper needs an \texttt{if}. Do the threads of a warp diverge? Does it cost time (session 03)?
+  \item One kernel makes 8 variants with different seeds: every thread reads its voxel once and writes 8 values. The output is stored variant after variant, \texttt{out[k * n + i]}, or voxel after voxel, \texttt{out[i * 8 + k]}. Count the transactions of one warp for one of the 8 writes, for both layouts (\texttt{int} data). Which layout do you choose?
+  \item A variant is mirrored, gamma-corrected and renoised. Compare three kernels after each other with one kernel that does all three steps: how many reads from and writes to global memory per voxel? How much memory do 8 variants take as \texttt{int} and as \texttt{unsigned char}, and does that fit on a GPU of 1 GB?
+\end{enumerate}
+
+\subsection{Report}
+One page with the answers to the seven questions.
+
+%=====================================================================
+\section{Lexicon}
+\label{sec:lexicon4}
+
+\begin{description}[nosep]
+  \item[AoS, SoA] Array of structures (the fields of one item next to each other) and structure of arrays (one array per field). The interleaved and planar layouts of session 03.
+  \item[Bank] One of the 32 parts of shared memory. Threads of a warp that access different addresses in the same bank are served one after the other (bank conflict).
+  \item[Coalescing] The hardware combines the memory accesses of the threads of a warp into as few transactions as possible. It works when the threads access neighbouring addresses.
+  \item[Constant memory] 64 KB of read-only memory for all threads. The CPU fills it before the launch. Fastest when all threads of a warp read the same address.
+  \item[\texttt{cudaMemcpyToSymbol}] Copies from CPU memory to a \texttt{\_\_constant\_\_} (or \texttt{\_\_device\_\_}) variable.
+  \item[Denoising] Removing noise from data, here with a smoothing filter. Renoising: adding noise.
+  \item[Dynamic shared memory] Shared memory whose size is given at the launch: \texttt{extern \_\_shared\_\_} and the third launch argument, in bytes.
+  \item[Explicit copy] Moving data between CPU and GPU memory yourself, with \texttt{cudaMemcpy}.
+  \item[Global memory] The large GPU memory (DRAM), off-chip, visible to all threads. Everything from \texttt{cudaMalloc} and \texttt{cudaMallocManaged}.
+  \item[Halo] The elements around a block's own part of the data that the block also needs, because its edge threads read neighbours.
+  \item[Hash function] A function that turns a number into a random-looking number; the same input always gives the same output.
+  \item[L1, L2 cache] Caches between the SMs and global memory: L1 per SM, L2 shared by all SMs. They keep recently used data close.
+  \item[Local memory] Memory private to one thread, but off-chip: large local arrays and spilled registers. As slow as global memory.
+  \item[Memory leak] Memory that was allocated but never released.
+  \item[Neighbourhood operation] An image operation where an output value depends on the input at the same position and on its neighbours (smoothing, sharpening, edge detection).
+  \item[Noise] Random deviations in data. Uniform, Gaussian, salt-and-pepper, Perlin and blurred noise differ in how the random values are distributed over the values and over the voxels.
+  \item[On-chip, off-chip] Inside the SM (registers, shared memory), or in the DRAM next to the GPU chip (global, local, constant, texture memory).
+  \item[Perlin noise] Smooth noise: random directions on a coarse grid, interpolated in between.
+  \item[Register] The fastest storage, private to one thread. Holds scalar local variables.
+  \item[Shared memory] Small, fast, on-chip memory, one piece per block, visible to the threads of that block (session 02).
+  \item[Smoothing filter] Replaces every value by a weighted average of its neighbourhood. Reduces noise, at the cost of sharpness.
+  \item[Stencil] An operation in which every output depends on a fixed pattern of neighbouring inputs.
+  \item[Texture memory] Global memory read through the texture units of the GPU. Not used in this course.
+  \item[Tile] The part of the data that one block copies to shared memory.
+  \item[Transaction] One request to global memory. It fetches 32 bytes.
+  \item[Unified memory] Global memory and CPU memory behind one pointer (\texttt{cudaMallocManaged}); the driver moves the data.
+\end{description}
+
+\end{document}
