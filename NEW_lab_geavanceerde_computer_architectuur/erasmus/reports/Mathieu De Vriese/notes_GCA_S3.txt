@@ -1,0 +1,16 @@
+kernels are correct 
+
+6.1
+What are the measuresed times to T-32,33,64? does T=33 take longer, shorter, or the same as T=32. and why? With 1 block, do the warps run one afte rthe other or at the same time?
+
+6.5 
+Did the compiler generate a branch or predicated/select instructions? if there is no branch, can there be divergence at all? check with cuobjdump -sass
+
+regarding your conclusion:
+it should answer the qurstion of the exercise. Did warps and divergence influence time? and how does your measurements show it?
+
+
+13/20
+if fixed 16/20
+
+
